@@ -11,18 +11,10 @@ function load(key, fallback) {
   catch { return fallback; }
 }
 
-let serverCalendar = null;   // [year, month, day, hours, minutes, seconds] as strings (year is a number)
+let serverCalendar = null;
 
-// The server time is fetched once and kept as an "anchor": the server's time
-// plus performance.now() at that moment. After that the current server time is
-// counted locally:
-//   serverNow = anchor.serverMs + (performance.now() - anchor.perfMs)
-// performance.now() is a monotonic timer, so changing the computer's date/time
-// does NOT move it (Date.now() would). It restarts on every page load, so the
-// anchor lives in memory only and a reload fetches the time again.
-// Fetch again after this long, in case the computer slept (the timer can pause).
-const SERVER_TIME_MAX_AGE_MS = 60 * 60 * 1000;   // 1 hour
-let serverAnchor = null;                         // { serverMs, perfMs }
+const SERVER_TIME_MAX_AGE_MS = 60 * 60 * 1000;
+let serverAnchor = null;
 
 function anchorIsFresh(a) {
   return (performance.now() - a.perfMs) < SERVER_TIME_MAX_AGE_MS;
@@ -32,8 +24,6 @@ function serverNowMs() {
   return serverAnchor.serverMs + (performance.now() - serverAnchor.perfMs);
 }
 
-// Rebuild serverCalendar from the anchor (the anchor holds the server's
-// wall-clock time in UTC fields, so the getUTC* methods give the server's clock).
 function updateServerCalendar() {
   const d = new Date(serverNowMs());
   const p = n => String(n).padStart(2, '0');
@@ -48,7 +38,6 @@ function updateServerCalendar() {
 }
 
 async function getServerTime() {
-  // already have a recent anchor from this page load: no network request
   if (serverAnchor && anchorIsFresh(serverAnchor)) {
     updateServerCalendar();
     return;
@@ -76,7 +65,6 @@ async function getServerTime() {
   l.hidden = true;
 }
 
-// Current server time of day, counted locally from the anchor.
 function getServerClock() {
   if (!serverAnchor) return null;
   const d = new Date(serverNowMs());
@@ -86,7 +74,7 @@ function getServerClock() {
 
 let prevFrench = null;
 
-let score = { wins: 0, losses: 0, hints: 0 }; // re-pointed at the current mode's scores by syncScore()
+let score = { wins: 0, losses: 0, hints: 0 };
 
 let prevMode = null;
 
@@ -325,7 +313,7 @@ const hardPhrases = [
   { french: "Mieux vaut prévenir que guérir", answers: ["prevention is better than cure", "an ounce of prevention is worth a pound of cure", "it's better to prevent than to cure", "it is better to prevent than to cure", "better safe than sorry"], hint: "Comparative proverb contrasting caution and remedy", definition: "https://google.com/search?q=what+does+Mieux+vaut+pr%C3%A9venir+que+gu%C3%A9rir+mean+in+French" }
 ];
 
-const seasonalPhrases = [
+const remembrancePhrases = [
   { french: "Jour du Souvenir", answers: ["remembrance day", "day of remembrance"], hint: "Commonwealth martial commemoration date", definition: "https://google.com/search?q=what+does+Jour+du+Souvenir+mean+in+French" },
   { french: "N'oublions jamais", answers: ["lest we forget", "we will never forget", "never forget"], hint: "First-person plural negative imperative cohort", definition: "https://google.com/search?q=what+does+N%27oublions+jamais+mean+in+French" },
   { french: "Le coquelicot", answers: ["the poppy", "poppy"], hint: "Papaver rhoeas floral emblem", definition: "https://google.com/search?q=what+does+Le+coquelicot+mean+in+French" },
@@ -428,7 +416,7 @@ const seasonalPhrases = [
   { french: "Le souvenir éternel", answers: ["eternal remembrance", "eternal memory"], hint: "Ageless mental retention phrase", definition: "https://google.com/search?q=what+does+Le+souvenir+%C3%A9ternel+mean+in+French" }
 ];
 
-const seasonal2Phrases = [
+const thanksgivingPhrases = [
   { french: "Joyeuse Action de grâce", answers: ["happy thanksgiving"], hint: "Canadian-French phrasing of harvest holiday", definition: "https://google.com/search?q=what+does+Joyeuse+Action+de+gr%C3%A2ce+mean+in+French" },
   { french: "La dinde de Thanksgiving", answers: ["thanksgiving turkey", "the thanksgiving turkey"], hint: "Avian main course hybrid loanword", definition: "https://google.com/search?q=what+does+La+dinde+de+Thanksgiving+mean+in+French" },
   { french: "La tarte à la citrouille", answers: ["pumpkin pie", "the pumpkin pie"], hint: "Cucurbit pastry designation", definition: "https://google.com/search?q=what+does+La+tarte+%C3%A0+la+citrouille+mean+in+French" },
@@ -466,7 +454,7 @@ const seasonal2Phrases = [
   { french: "La table de fête", answers: ["the holiday table", "festive table"], hint: "Prepared dining setup", definition: "https://google.com/search?q=what+does+La+table+de+f%C3%AAte+mean+in+French" },
   { french: "La nappe blanche", answers: ["the white tablecloth", "tablecloth"], hint: "Textile table protection fabric", definition: "https://google.com/search?q=what+does+La+nappe+blanche+mean+in+French" },
   { french: "Les bougies allumées", answers: ["lit candles", "burning candles"], hint: "Wax illumination source", definition: "https://google.com/search?q=what+does+Les+bougies+allum%C3%A9es+mean+in+French" },
-  { french: "La décoration automnale", answers: ["autumn decoration", "fall decor"], hint: "Seasonal aesthetic embellishment", definition: "https://google.com/search?q=what+does+La+d%C3%A9coration+automnale+mean+in+French" },
+  { french: "La décoration automnale", answers: ["autumn decoration", "fall decor"], hint: "Autumnal aesthetic embellishment", definition: "https://google.com/search?q=what+does+La+d%C3%A9coration+automnale+mean+in+French" },
   { french: "Les citrouilles décoratives", answers: ["decorative pumpkins", "pumpkins"], hint: "Ornamental squash specimens", definition: "https://google.com/search?q=what+does+Les+citrouilles+d%C3%A9coratives+mean+in+French" },
   { french: "Le maïs soufflé", answers: ["popcorn"], hint: "Popped endosperm snack", definition: "https://google.com/search?q=what+does+Le+ma%C3%AFs+souffl%C3%A9+mean+in+French" },
   { french: "Les épis de maïs", answers: ["ears of corn", "corn on the cob"], hint: "Cereal inflorescence spike", definition: "https://google.com/search?q=what+does+Les+%C3%A9pis+de+ma%C3%AFs+mean+in+French" },
@@ -523,15 +511,15 @@ const seasonal2Phrases = [
   { french: "La promenade digestive", answers: ["digestive walk", "after-dinner walk"], hint: "Postprandial pedestrian movement", definition: "https://google.com/search?q=what+does+La+promenade+digestive+mean+in+French" },
   { french: "Le ciel gris d'octobre", answers: ["october's gray sky", "gray october sky"], hint: "Tenth month meteorological cloud cover", definition: "https://google.com/search?q=what+does+Le+ciel+gris+d%27octobre+mean+in+French" },
   { french: "Les matins frais", answers: ["crisp mornings", "cool mornings"], hint: "Chilly dawn periods", definition: "https://google.com/search?q=what+does+Les+matins+frais+mean+in+French" },
-  { french: "La bise d'automne", answers: ["the autumn breeze", "fall breeze"], hint: "Cold seasonal wind current", definition: "https://google.com/search?q=what+does+La+bise+d%27automne+mean+in+French" },
+  { french: "La bise d'automne", answers: ["the autumn breeze", "fall breeze"], hint: "Cold autumnal wind current", definition: "https://google.com/search?q=what+does+La+bise+d%27automne+mean+in+French" },
   { french: "Le solstice d'hiver approche", answers: ["winter solstice is approaching"], hint: "Astronomical turning point verb", definition: "https://google.com/search?q=what+does+Le+solstice+d%27hiver+approche+mean+in+French" },
   { french: "La fin de l'année", answers: ["the end of the year"], hint: "Calendar cycle conclusion", definition: "https://google.com/search?q=what+does+La+fin+de+l%27ann%C3%A9e+mean+in+French" },
   { french: "Se préparer pour l'hiver", answers: ["preparing for winter"], hint: "Reflexive cold-weather staging", definition: "https://google.com/search?q=what+does+Se+pr%C3%A9parer+pour+l%27hiver+mean+in+French" },
   { french: "Garder de bons souvenirs", answers: ["keeping good memories", "making good memories"], hint: "Mental retention preservation", definition: "https://google.com/search?q=what+does+Garder+de+bons+souvenirs+mean+in+French" },
-  { french: "Vive l'Action de grâce", answers: ["long live thanksgiving", "hurrah for thanksgiving"], hint: "Exclamatory seasonal greeting", definition: "https://google.com/search?q=what+does+Vive+l%27Action+de+gr%C3%A2ce+mean+in+French" }
+  { french: "Vive l'Action de grâce", answers: ["long live thanksgiving", "hurrah for thanksgiving"], hint: "Exclamatory holiday greeting", definition: "https://google.com/search?q=what+does+Vive+l%27Action+de+gr%C3%A2ce+mean+in+French" }
 ];
 
-const seasonal3Phrases = [
+const gtaViPhrases = [
   { french: "Le retour de Vice City", answers: ["vice city return", "welcome back to vice city"], hint: "Fictional Florida metropolis comeback", definition: "https://google.com/search?q=what+does+Le+retour+de+Vice+City+mean+in+French" },
   { french: "Jason et Lucia", answers: ["jason and lucia", "the main characters"], hint: "Dual protagonist pairing names", definition: "https://google.com/search?q=what+does+Jason+et+Lucia+mean+in+French" },
   { french: "L'etat de Leonida", answers: ["leonida", "state of leonida"], hint: "Parody state territory designation", definition: "https://google.com/search?q=what+does+L%27etat+de+Leonida+mean+in+French" },
@@ -721,6 +709,309 @@ const seasonal3Phrases = [
   { french: "L'observation des etoiles depuis une crete du desert", answers: ["desert stargazing", "night sky view"], hint: "Arid ridge celestial observation", definition: "https://google.com/search?q=what+does+L%27observation+des+etoiles+depuis+une+crete+du+desert+mean+in+French" }
 ];
 
+const christmasPhrases = [
+  { french: "Joyeux Noël", answers: ["merry christmas",  "happy christmas"], hint: "Classic December 25th greeting", definition: "https://google.com/search?q=what+does+Joyeux+No%C3%ABl+mean+in+French" },
+  { french: "Bonne année", answers: ["happy new year"], hint: "January 1st wish", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Joyeuses fêtes", answers: ["happy holidays",  "happy festivities"], hint: "Inclusive winter greeting", definition: "https://google.com/search?q=what+does+Joyeuses+f%C3%AAtes+mean+in+French" },
+  { french: "Meilleurs vœux", answers: ["best wishes"], hint: "Card-closing wish", definition: "https://google.com/search?q=what+does+Meilleurs+v%C5%93ux+mean+in+French" },
+  { french: "Le père Noël", answers: ["santa claus",  "father christmas",  "santa"], hint: "Bearded gift bringer", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "La mère Noël", answers: ["mrs claus",  "mother christmas"], hint: "Santa's spouse", definition: "https://google.com/search?q=what+does+La+m%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Le sapin de Noël", answers: ["the christmas tree",  "christmas tree"], hint: "Decorated evergreen", definition: "https://google.com/search?q=what+does+Le+sapin+de+No%C3%ABl+mean+in+French" },
+  { french: "Le sapin", answers: ["the fir tree",  "fir tree",  "the christmas tree"], hint: "Evergreen conifer", definition: "https://google.com/search?q=what+does+Le+sapin+mean+in+French" },
+  { french: "Les guirlandes", answers: ["the garlands",  "garlands",  "the tinsel"], hint: "Strung decorations", definition: "https://google.com/search?q=what+does+Les+guirlandes+mean+in+French" },
+  { french: "La guirlande lumineuse", answers: ["the string lights",  "string lights",  "fairy lights",  "christmas lights"], hint: "Glowing strand", definition: "https://google.com/search?q=what+does+La+guirlande+lumineuse+mean+in+French" },
+  { french: "Les boules de Noël", answers: ["christmas baubles",  "the christmas ornaments",  "christmas ornaments",  "the baubles"], hint: "Round tree hangings", definition: "https://google.com/search?q=what+does+Les+boules+de+No%C3%ABl+mean+in+French" },
+  { french: "L'étoile", answers: ["the star",  "star"], hint: "Treetop shape", definition: "https://google.com/search?q=what+does+L%27%C3%A9toile+mean+in+French" },
+  { french: "L'étoile au sommet du sapin", answers: ["the star on top of the tree",  "the star at the top of the tree"], hint: "Highest decoration", definition: "https://google.com/search?q=what+does+L%27%C3%A9toile+au+sommet+du+sapin+mean+in+French" },
+  { french: "Le cadeau", answers: ["the gift",  "the present",  "gift",  "present"], hint: "Wrapped surprise", definition: "https://google.com/search?q=what+does+Le+cadeau+mean+in+French" },
+  { french: "Les cadeaux", answers: ["the gifts",  "the presents",  "gifts",  "presents"], hint: "Plural surprises", definition: "https://google.com/search?q=what+does+Les+cadeaux+mean+in+French" },
+  { french: "Le papier cadeau", answers: ["wrapping paper",  "the wrapping paper",  "gift wrap"], hint: "Present covering", definition: "https://google.com/search?q=what+does+Le+papier+cadeau+mean+in+French" },
+  { french: "Le ruban", answers: ["the ribbon",  "ribbon"], hint: "Tied finishing touch", definition: "https://google.com/search?q=what+does+Le+ruban+mean+in+French" },
+  { french: "Le nœud", answers: ["the bow",  "bow",  "the knot"], hint: "Looped decoration", definition: "https://google.com/search?q=what+does+Le+n%C5%93ud+mean+in+French" },
+  { french: "La chaussette de Noël", answers: ["the christmas stocking",  "christmas stocking"], hint: "Fireplace sock", definition: "https://google.com/search?q=what+does+La+chaussette+de+No%C3%ABl+mean+in+French" },
+  { french: "La cheminée", answers: ["the chimney",  "the fireplace",  "chimney",  "fireplace"], hint: "Santa's entrance", definition: "https://google.com/search?q=what+does+La+chemin%C3%A9e+mean+in+French" },
+  { french: "Le traîneau", answers: ["the sleigh",  "the sled",  "sleigh",  "sled"], hint: "Flying vehicle", definition: "https://google.com/search?q=what+does+Le+tra%C3%AEneau+mean+in+French" },
+  { french: "Les rennes", answers: ["the reindeer",  "reindeer"], hint: "Sleigh pullers", definition: "https://google.com/search?q=what+does+Les+rennes+mean+in+French" },
+  { french: "Le renne au nez rouge", answers: ["the red nosed reindeer",  "the reindeer with the red nose"], hint: "Glowing-snout leader", definition: "https://google.com/search?q=what+does+Le+renne+au+nez+rouge+mean+in+French" },
+  { french: "Le lutin", answers: ["the elf",  "elf",  "the goblin"], hint: "Workshop helper", definition: "https://google.com/search?q=what+does+Le+lutin+mean+in+French" },
+  { french: "Les lutins", answers: ["the elves",  "elves"], hint: "Toy-making team", definition: "https://google.com/search?q=what+does+Les+lutins+mean+in+French" },
+  { french: "L'atelier du père Noël", answers: ["santa's workshop",  "the workshop of santa"], hint: "Toy factory", definition: "https://google.com/search?q=what+does+L%27atelier+du+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Le pôle Nord", answers: ["the north pole",  "north pole"], hint: "Santa's home", definition: "https://google.com/search?q=what+does+Le+p%C3%B4le+Nord+mean+in+French" },
+  { french: "La neige", answers: ["the snow",  "snow"], hint: "Frozen flakes", definition: "https://google.com/search?q=what+does+La+neige+mean+in+French" },
+  { french: "Il neige", answers: ["it is snowing",  "it's snowing",  "it snows"], hint: "Weather report", definition: "https://google.com/search?q=what+does+Il+neige+mean+in+French" },
+  { french: "Le flocon de neige", answers: ["the snowflake",  "snowflake"], hint: "Unique ice crystal", definition: "https://google.com/search?q=what+does+Le+flocon+de+neige+mean+in+French" },
+  { french: "Les flocons", answers: ["the flakes",  "the snowflakes",  "snowflakes",  "flakes"], hint: "Falling crystals", definition: "https://google.com/search?q=what+does+Les+flocons+mean+in+French" },
+  { french: "Le bonhomme de neige", answers: ["the snowman",  "snowman"], hint: "Carrot-nosed figure", definition: "https://google.com/search?q=what+does+Le+bonhomme+de+neige+mean+in+French" },
+  { french: "La boule de neige", answers: ["the snowball",  "snowball"], hint: "Packed throwable", definition: "https://google.com/search?q=what+does+La+boule+de+neige+mean+in+French" },
+  { french: "La bataille de boules de neige", answers: ["the snowball fight",  "snowball fight"], hint: "Winter battle", definition: "https://google.com/search?q=what+does+La+bataille+de+boules+de+neige+mean+in+French" },
+  { french: "La luge", answers: ["the sled",  "the toboggan",  "sled",  "toboggan"], hint: "Downhill ride", definition: "https://google.com/search?q=what+does+La+luge+mean+in+French" },
+  { french: "Faire de la luge", answers: ["to go sledding",  "go sledding",  "sledding"], hint: "Hill activity", definition: "https://google.com/search?q=what+does+Faire+de+la+luge+mean+in+French" },
+  { french: "Le patin à glace", answers: ["ice skating",  "the ice skate",  "ice skate"], hint: "Rink activity", definition: "https://google.com/search?q=what+does+Le+patin+%C3%A0+glace+mean+in+French" },
+  { french: "La patinoire", answers: ["the skating rink",  "the ice rink",  "skating rink",  "ice rink"], hint: "Frozen arena", definition: "https://google.com/search?q=what+does+La+patinoire+mean+in+French" },
+  { french: "Le gel", answers: ["the frost",  "frost"], hint: "Cold coating", definition: "https://google.com/search?q=what+does+Le+gel+mean+in+French" },
+  { french: "Il fait froid", answers: ["it is cold",  "it's cold"], hint: "Chilly weather", definition: "https://google.com/search?q=what+does+Il+fait+froid+mean+in+French" },
+  { french: "Il gèle", answers: ["it is freezing",  "it's freezing"], hint: "Below zero", definition: "https://google.com/search?q=what+does+Il+g%C3%A8le+mean+in+French" },
+  { french: "L'hiver", answers: ["winter",  "the winter"], hint: "Coldest season", definition: "https://google.com/search?q=what+does+L%27hiver+mean+in+French" },
+  { french: "En hiver", answers: ["in winter",  "in the winter"], hint: "Seasonal timing", definition: "https://google.com/search?q=what+does+En+hiver+mean+in+French" },
+  { french: "Le solstice d'hiver", answers: ["the winter solstice",  "winter solstice"], hint: "Shortest day", definition: "https://google.com/search?q=what+does+Le+solstice+d%27hiver+mean+in+French" },
+  { french: "La veille de Noël", answers: ["christmas eve"], hint: "December 24th", definition: "https://google.com/search?q=what+does+La+veille+de+No%C3%ABl+mean+in+French" },
+  { french: "Le réveillon", answers: ["christmas eve dinner",  "the christmas eve dinner",  "new year's eve dinner"], hint: "Late-night feast", definition: "https://google.com/search?q=what+does+Le+r%C3%A9veillon+mean+in+French" },
+  { french: "Le réveillon de Noël", answers: ["christmas eve dinner",  "christmas eve celebration"], hint: "Festive evening meal", definition: "https://google.com/search?q=what+does+Le+r%C3%A9veillon+de+No%C3%ABl+mean+in+French" },
+  { french: "Le réveillon du Nouvel An", answers: ["new year's eve",  "new year's eve party",  "new year's eve celebration"], hint: "Year-end party", definition: "https://google.com/search?q=what+does+Le+r%C3%A9veillon+du+Nouvel+An+mean+in+French" },
+  { french: "Le jour de Noël", answers: ["christmas day"], hint: "December 25th", definition: "https://google.com/search?q=what+does+Le+jour+de+No%C3%ABl+mean+in+French" },
+  { french: "Le lendemain de Noël", answers: ["boxing day",  "the day after christmas"], hint: "December 26th", definition: "https://google.com/search?q=what+does+Le+lendemain+de+No%C3%ABl+mean+in+French" },
+  { french: "La Saint-Sylvestre", answers: ["new year's eve"], hint: "December 31st", definition: "https://google.com/search?q=what+does+La+Saint-Sylvestre+mean+in+French" },
+  { french: "Le Nouvel An", answers: ["new year",  "the new year",  "new year's day"], hint: "Fresh start", definition: "https://google.com/search?q=what+does+Le+Nouvel+An+mean+in+French" },
+  { french: "Les vacances de Noël", answers: ["the christmas holidays",  "christmas holidays",  "christmas vacation",  "christmas break"], hint: "School break", definition: "https://google.com/search?q=what+does+Les+vacances+de+No%C3%ABl+mean+in+French" },
+  { french: "Le calendrier de l'Avent", answers: ["the advent calendar",  "advent calendar"], hint: "Daily countdown", definition: "https://google.com/search?q=what+does+Le+calendrier+de+l%27Avent+mean+in+French" },
+  { french: "L'Avent", answers: ["advent"], hint: "Pre-Christmas period", definition: "https://google.com/search?q=what+does+L%27Avent+mean+in+French" },
+  { french: "La crèche", answers: ["the nativity scene",  "the crib",  "nativity scene",  "the manger"], hint: "Stable display", definition: "https://google.com/search?q=what+does+La+cr%C3%A8che+mean+in+French" },
+  { french: "Les santons", answers: ["the nativity figurines",  "nativity figurines",  "santons"], hint: "Provençal clay figures", definition: "https://google.com/search?q=what+does+Les+santons+mean+in+French" },
+  { french: "L'enfant Jésus", answers: ["baby jesus",  "the baby jesus",  "the christ child"], hint: "Manger occupant", definition: "https://google.com/search?q=what+does+L%27enfant+J%C3%A9sus+mean+in+French" },
+  { french: "Les rois mages", answers: ["the three wise men",  "the wise men",  "the magi",  "the three kings"], hint: "Gift-bearing travellers", definition: "https://google.com/search?q=what+does+Les+rois+mages+mean+in+French" },
+  { french: "L'ange", answers: ["the angel",  "angel"], hint: "Winged messenger", definition: "https://google.com/search?q=what+does+L%27ange+mean+in+French" },
+  { french: "La messe de minuit", answers: ["midnight mass"], hint: "Late church service", definition: "https://google.com/search?q=what+does+La+messe+de+minuit+mean+in+French" },
+  { french: "Le chant de Noël", answers: ["the christmas carol",  "christmas carol",  "the christmas song"], hint: "Festive tune", definition: "https://google.com/search?q=what+does+Le+chant+de+No%C3%ABl+mean+in+French" },
+  { french: "Chanter des chants de Noël", answers: ["to sing christmas carols",  "sing christmas carols",  "caroling"], hint: "Door-to-door music", definition: "https://google.com/search?q=what+does+Chanter+des+chants+de+No%C3%ABl+mean+in+French" },
+  { french: "La chorale", answers: ["the choir",  "choir"], hint: "Singing group", definition: "https://google.com/search?q=what+does+La+chorale+mean+in+French" },
+  { french: "Les cloches", answers: ["the bells",  "bells"], hint: "Ringing metal", definition: "https://google.com/search?q=what+does+Les+cloches+mean+in+French" },
+  { french: "Vive le vent", answers: ["jingle bells"], hint: "French version of a jingly song", definition: "https://google.com/search?q=what+does+Vive+le+vent+mean+in+French" },
+  { french: "Douce nuit", answers: ["silent night"], hint: "Calm carol title", definition: "https://google.com/search?q=what+does+Douce+nuit+mean+in+French" },
+  { french: "Mon beau sapin", answers: ["o christmas tree",  "oh christmas tree"], hint: "Tree carol title", definition: "https://google.com/search?q=what+does+Mon+beau+sapin+mean+in+French" },
+  { french: "Petit papa Noël", answers: ["little father christmas"], hint: "Famous French Santa song", definition: "https://google.com/search?q=what+does+Petit+papa+No%C3%ABl+mean+in+French" },
+  { french: "Le gui", answers: ["the mistletoe",  "mistletoe"], hint: "Kissing plant", definition: "https://google.com/search?q=what+does+Le+gui+mean+in+French" },
+  { french: "Le houx", answers: ["the holly",  "holly"], hint: "Spiky red-berried plant", definition: "https://google.com/search?q=what+does+Le+houx+mean+in+French" },
+  { french: "La couronne de Noël", answers: ["the christmas wreath",  "christmas wreath",  "the wreath"], hint: "Door circle", definition: "https://google.com/search?q=what+does+La+couronne+de+No%C3%ABl+mean+in+French" },
+  { french: "La bougie", answers: ["the candle",  "candle"], hint: "Wax light", definition: "https://google.com/search?q=what+does+La+bougie+mean+in+French" },
+  { french: "Les bougies", answers: ["the candles",  "candles"], hint: "Plural wax lights", definition: "https://google.com/search?q=what+does+Les+bougies+mean+in+French" },
+  { french: "La lumière", answers: ["the light",  "light"], hint: "Brightness", definition: "https://google.com/search?q=what+does+La+lumi%C3%A8re+mean+in+French" },
+  { french: "Les lumières de Noël", answers: ["the christmas lights",  "christmas lights"], hint: "Festive glow", definition: "https://google.com/search?q=what+does+Les+lumi%C3%A8res+de+No%C3%ABl+mean+in+French" },
+  { french: "La bûche de Noël", answers: ["the yule log",  "yule log",  "christmas log cake"], hint: "Rolled cake", definition: "https://google.com/search?q=what+does+La+b%C3%BBche+de+No%C3%ABl+mean+in+French" },
+  { french: "La dinde", answers: ["the turkey",  "turkey"], hint: "Big roasted bird", definition: "https://google.com/search?q=what+does+La+dinde+mean+in+French" },
+  { french: "La dinde aux marrons", answers: ["turkey with chestnuts",  "the turkey with chestnuts"], hint: "Stuffed roast", definition: "https://google.com/search?q=what+does+La+dinde+aux+marrons+mean+in+French" },
+  { french: "Les marrons chauds", answers: ["hot chestnuts",  "roasted chestnuts",  "warm chestnuts"], hint: "Street snack", definition: "https://google.com/search?q=what+does+Les+marrons+chauds+mean+in+French" },
+  { french: "Le foie gras", answers: ["foie gras"], hint: "Rich French appetizer", definition: "https://google.com/search?q=what+does+Le+foie+gras+mean+in+French" },
+  { french: "Les huîtres", answers: ["the oysters",  "oysters"], hint: "Shellfish starter", definition: "https://google.com/search?q=what+does+Les+hu%C3%AEtres+mean+in+French" },
+  { french: "Le saumon fumé", answers: ["smoked salmon",  "the smoked salmon"], hint: "Cured fish", definition: "https://google.com/search?q=what+does+Le+saumon+fum%C3%A9+mean+in+French" },
+  { french: "Le chocolat chaud", answers: ["hot chocolate",  "the hot chocolate"], hint: "Warm cocoa", definition: "https://google.com/search?q=what+does+Le+chocolat+chaud+mean+in+French" },
+  { french: "Le vin chaud", answers: ["mulled wine",  "the mulled wine"], hint: "Spiced warm drink", definition: "https://google.com/search?q=what+does+Le+vin+chaud+mean+in+French" },
+  { french: "Le lait de poule", answers: ["eggnog",  "the eggnog"], hint: "Creamy holiday drink", definition: "https://google.com/search?q=what+does+Le+lait+de+poule+mean+in+French" },
+  { french: "Le pain d'épices", answers: ["gingerbread",  "the gingerbread"], hint: "Spiced cake", definition: "https://google.com/search?q=what+does+Le+pain+d%27%C3%A9pices+mean+in+French" },
+  { french: "Le bonhomme en pain d'épices", answers: ["the gingerbread man",  "gingerbread man"], hint: "Cookie figure", definition: "https://google.com/search?q=what+does+Le+bonhomme+en+pain+d%27%C3%A9pices+mean+in+French" },
+  { french: "La maison en pain d'épices", answers: ["the gingerbread house",  "gingerbread house"], hint: "Edible dwelling", definition: "https://google.com/search?q=what+does+La+maison+en+pain+d%27%C3%A9pices+mean+in+French" },
+  { french: "Les biscuits de Noël", answers: ["christmas cookies",  "the christmas cookies"], hint: "Festive baked treats", definition: "https://google.com/search?q=what+does+Les+biscuits+de+No%C3%ABl+mean+in+French" },
+  { french: "Le sucre d'orge", answers: ["the candy cane",  "candy cane",  "barley sugar"], hint: "Striped sweet", definition: "https://google.com/search?q=what+does+Le+sucre+d%27orge+mean+in+French" },
+  { french: "Les friandises", answers: ["the treats",  "treats",  "the sweets",  "sweets"], hint: "Little goodies", definition: "https://google.com/search?q=what+does+Les+friandises+mean+in+French" },
+  { french: "Les chocolats", answers: ["the chocolates",  "chocolates"], hint: "Boxed sweets", definition: "https://google.com/search?q=what+does+Les+chocolats+mean+in+French" },
+  { french: "Les clémentines", answers: ["the clementines",  "clementines"], hint: "Small citrus", definition: "https://google.com/search?q=what+does+Les+cl%C3%A9mentines+mean+in+French" },
+  { french: "Les treize desserts", answers: ["the thirteen desserts",  "thirteen desserts"], hint: "Provençal tradition", definition: "https://google.com/search?q=what+does+Les+treize+desserts+mean+in+French" },
+  { french: "La galette des rois", answers: ["the king cake",  "king cake"], hint: "Epiphany pastry", definition: "https://google.com/search?q=what+does+La+galette+des+rois+mean+in+French" },
+  { french: "La fève", answers: ["the charm",  "the bean",  "the fava bean"], hint: "Hidden cake prize", definition: "https://google.com/search?q=what+does+La+f%C3%A8ve+mean+in+French" },
+  { french: "Le champagne", answers: ["champagne",  "the champagne"], hint: "Bubbly toast drink", definition: "https://google.com/search?q=what+does+Le+champagne+mean+in+French" },
+  { french: "Trinquer", answers: ["to toast",  "toast",  "to clink glasses"], hint: "Glass clinking", definition: "https://google.com/search?q=what+does+Trinquer+mean+in+French" },
+  { french: "Santé", answers: ["cheers",  "health"], hint: "Toasting word", definition: "https://google.com/search?q=what+does+Sant%C3%A9+mean+in+French" },
+  { french: "Le repas de Noël", answers: ["the christmas meal",  "christmas dinner",  "the christmas dinner"], hint: "Festive feast", definition: "https://google.com/search?q=what+does+Le+repas+de+No%C3%ABl+mean+in+French" },
+  { french: "Le festin", answers: ["the feast",  "feast"], hint: "Big banquet", definition: "https://google.com/search?q=what+does+Le+festin+mean+in+French" },
+  { french: "La table de fête", answers: ["the holiday table",  "the festive table"], hint: "Decorated dining", definition: "https://google.com/search?q=what+does+La+table+de+f%C3%AAte+mean+in+French" },
+  { french: "Mettre la table", answers: ["to set the table",  "set the table"], hint: "Pre-meal chore", definition: "https://google.com/search?q=what+does+Mettre+la+table+mean+in+French" },
+  { french: "La famille", answers: ["the family",  "family"], hint: "Relatives", definition: "https://google.com/search?q=what+does+La+famille+mean+in+French" },
+  { french: "Les grands-parents", answers: ["the grandparents",  "grandparents"], hint: "Mom's and dad's parents", definition: "https://google.com/search?q=what+does+Les+grands-parents+mean+in+French" },
+  { french: "Les cousins", answers: ["the cousins",  "cousins"], hint: "Aunt's kids", definition: "https://google.com/search?q=what+does+Les+cousins+mean+in+French" },
+  { french: "Réunir la famille", answers: ["to gather the family",  "gather the family",  "bring the family together"], hint: "Holiday reunion", definition: "https://google.com/search?q=what+does+R%C3%A9unir+la+famille+mean+in+French" },
+  { french: "Passer Noël en famille", answers: ["to spend christmas with family",  "spend christmas with the family"], hint: "Family holiday plan", definition: "https://google.com/search?q=what+does+Passer+No%C3%ABl+en+famille+mean+in+French" },
+  { french: "Ouvrir les cadeaux", answers: ["to open the presents",  "open the presents",  "to open the gifts",  "open the gifts"], hint: "Morning tradition", definition: "https://google.com/search?q=what+does+Ouvrir+les+cadeaux+mean+in+French" },
+  { french: "Emballer les cadeaux", answers: ["to wrap the presents",  "wrap the presents",  "to wrap the gifts",  "wrap the gifts"], hint: "Paper-and-tape task", definition: "https://google.com/search?q=what+does+Emballer+les+cadeaux+mean+in+French" },
+  { french: "Décorer le sapin", answers: ["to decorate the tree",  "decorate the tree",  "to decorate the christmas tree"], hint: "Festive activity", definition: "https://google.com/search?q=what+does+D%C3%A9corer+le+sapin+mean+in+French" },
+  { french: "Accrocher les décorations", answers: ["to hang the decorations",  "hang the decorations",  "to hang up the decorations"], hint: "Putting up ornaments", definition: "https://google.com/search?q=what+does+Accrocher+les+d%C3%A9corations+mean+in+French" },
+  { french: "Les décorations", answers: ["the decorations",  "decorations"], hint: "Festive adornments", definition: "https://google.com/search?q=what+does+Les+d%C3%A9corations+mean+in+French" },
+  { french: "La liste de cadeaux", answers: ["the gift list",  "gift list",  "the wish list"], hint: "Wanted items", definition: "https://google.com/search?q=what+does+La+liste+de+cadeaux+mean+in+French" },
+  { french: "La lettre au père Noël", answers: ["the letter to santa",  "letter to santa"], hint: "North Pole mail", definition: "https://google.com/search?q=what+does+La+lettre+au+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Écrire au père Noël", answers: ["to write to santa",  "write to santa"], hint: "Childhood tradition", definition: "https://google.com/search?q=what+does+%C3%89crire+au+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Sage", answers: ["good",  "well behaved",  "wise"], hint: "Nice-list trait", definition: "https://google.com/search?q=what+does+Sage+mean+in+French" },
+  { french: "Être sage", answers: ["to be good",  "be good",  "to behave"], hint: "Avoid the naughty list", definition: "https://google.com/search?q=what+does+%C3%8Atre+sage+mean+in+French" },
+  { french: "Le père Noël arrive", answers: ["santa is coming",  "santa arrives",  "santa is arriving"], hint: "Exciting news", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+arrive+mean+in+French" },
+  { french: "Le père Noël est passé", answers: ["santa came",  "santa has come",  "santa has been"], hint: "Morning discovery", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+est+pass%C3%A9+mean+in+French" },
+  { french: "Sous le sapin", answers: ["under the tree",  "under the christmas tree"], hint: "Where gifts sit", definition: "https://google.com/search?q=what+does+Sous+le+sapin+mean+in+French" },
+  { french: "Au coin du feu", answers: ["by the fire",  "by the fireside"], hint: "Cozy spot", definition: "https://google.com/search?q=what+does+Au+coin+du+feu+mean+in+French" },
+  { french: "Le feu de cheminée", answers: ["the fire in the fireplace",  "the fireplace fire",  "the log fire"], hint: "Crackling warmth", definition: "https://google.com/search?q=what+does+Le+feu+de+chemin%C3%A9e+mean+in+French" },
+  { french: "La bûche", answers: ["the log",  "log"], hint: "Burnable wood", definition: "https://google.com/search?q=what+does+La+b%C3%BBche+mean+in+French" },
+  { french: "Le pull de Noël", answers: ["the christmas sweater",  "christmas sweater",  "the christmas jumper"], hint: "Ugly festive knit", definition: "https://google.com/search?q=what+does+Le+pull+de+No%C3%ABl+mean+in+French" },
+  { french: "L'écharpe", answers: ["the scarf",  "scarf"], hint: "Neck warmer", definition: "https://google.com/search?q=what+does+L%27%C3%A9charpe+mean+in+French" },
+  { french: "Les moufles", answers: ["the mittens",  "mittens"], hint: "Fingerless-ish gloves", definition: "https://google.com/search?q=what+does+Les+moufles+mean+in+French" },
+  { french: "Le bonnet", answers: ["the hat",  "the beanie",  "the toque",  "hat",  "beanie",  "toque"], hint: "Knitted head warmer", definition: "https://google.com/search?q=what+does+Le+bonnet+mean+in+French" },
+  { french: "Les gants", answers: ["the gloves",  "gloves"], hint: "Hand warmers", definition: "https://google.com/search?q=what+does+Les+gants+mean+in+French" },
+  { french: "Le manteau", answers: ["the coat",  "coat"], hint: "Winter outerwear", definition: "https://google.com/search?q=what+does+Le+manteau+mean+in+French" },
+  { french: "Les bottes", answers: ["the boots",  "boots"], hint: "Snow footwear", definition: "https://google.com/search?q=what+does+Les+bottes+mean+in+French" },
+  { french: "Les pantoufles", answers: ["the slippers",  "slippers"], hint: "Cozy house shoes", definition: "https://google.com/search?q=what+does+Les+pantoufles+mean+in+French" },
+  { french: "Le pyjama", answers: ["the pajamas",  "pajamas",  "the pyjamas"], hint: "Sleepwear", definition: "https://google.com/search?q=what+does+Le+pyjama+mean+in+French" },
+  { french: "Le marché de Noël", answers: ["the christmas market",  "christmas market"], hint: "Festive outdoor stalls", definition: "https://google.com/search?q=what+does+Le+march%C3%A9+de+No%C3%ABl+mean+in+French" },
+  { french: "La vitrine", answers: ["the shop window",  "the window display",  "shop window"], hint: "Store display", definition: "https://google.com/search?q=what+does+La+vitrine+mean+in+French" },
+  { french: "Les achats de Noël", answers: ["christmas shopping",  "the christmas shopping"], hint: "Gift hunting", definition: "https://google.com/search?q=what+does+Les+achats+de+No%C3%ABl+mean+in+French" },
+  { french: "Faire les courses de Noël", answers: ["to do the christmas shopping",  "do the christmas shopping"], hint: "Store errands", definition: "https://google.com/search?q=what+does+Faire+les+courses+de+No%C3%ABl+mean+in+French" },
+  { french: "Le jouet", answers: ["the toy",  "toy"], hint: "Plaything", definition: "https://google.com/search?q=what+does+Le+jouet+mean+in+French" },
+  { french: "Les jouets", answers: ["the toys",  "toys"], hint: "Playthings", definition: "https://google.com/search?q=what+does+Les+jouets+mean+in+French" },
+  { french: "La poupée", answers: ["the doll",  "doll"], hint: "Toy figure", definition: "https://google.com/search?q=what+does+La+poup%C3%A9e+mean+in+French" },
+  { french: "L'ours en peluche", answers: ["the teddy bear",  "teddy bear"], hint: "Stuffed animal", definition: "https://google.com/search?q=what+does+L%27ours+en+peluche+mean+in+French" },
+  { french: "Le train électrique", answers: ["the electric train",  "electric train",  "the toy train"], hint: "Track toy", definition: "https://google.com/search?q=what+does+Le+train+%C3%A9lectrique+mean+in+French" },
+  { french: "Le jeu de société", answers: ["the board game",  "board game"], hint: "Family game night", definition: "https://google.com/search?q=what+does+Le+jeu+de+soci%C3%A9t%C3%A9+mean+in+French" },
+  { french: "Le casse-noisette", answers: ["the nutcracker",  "nutcracker"], hint: "Shell breaker", definition: "https://google.com/search?q=what+does+Le+casse-noisette+mean+in+French" },
+  { french: "La surprise", answers: ["the surprise",  "surprise"], hint: "Unexpected delight", definition: "https://google.com/search?q=what+does+La+surprise+mean+in+French" },
+  { french: "La carte de Noël", answers: ["the christmas card",  "christmas card"], hint: "Mailed greeting", definition: "https://google.com/search?q=what+does+La+carte+de+No%C3%ABl+mean+in+French" },
+  { french: "Envoyer des cartes", answers: ["to send cards",  "send cards"], hint: "Holiday mail", definition: "https://google.com/search?q=what+does+Envoyer+des+cartes+mean+in+French" },
+  { french: "Le timbre", answers: ["the stamp",  "stamp"], hint: "Postage", definition: "https://google.com/search?q=what+does+Le+timbre+mean+in+French" },
+  { french: "La joie", answers: ["joy",  "the joy"], hint: "Happiness", definition: "https://google.com/search?q=what+does+La+joie+mean+in+French" },
+  { french: "La paix", answers: ["peace",  "the peace"], hint: "Calm harmony", definition: "https://google.com/search?q=what+does+La+paix+mean+in+French" },
+  { french: "Paix sur la terre", answers: ["peace on earth"], hint: "Angelic message", definition: "https://google.com/search?q=what+does+Paix+sur+la+terre+mean+in+French" },
+  { french: "L'amour", answers: ["love",  "the love"], hint: "Deep affection", definition: "https://google.com/search?q=what+does+L%27amour+mean+in+French" },
+  { french: "Le partage", answers: ["sharing",  "the sharing"], hint: "Giving to others", definition: "https://google.com/search?q=what+does+Le+partage+mean+in+French" },
+  { french: "La générosité", answers: ["generosity",  "the generosity"], hint: "Giving spirit", definition: "https://google.com/search?q=what+does+La+g%C3%A9n%C3%A9rosit%C3%A9+mean+in+French" },
+  { french: "L'esprit de Noël", answers: ["the christmas spirit",  "christmas spirit",  "the spirit of christmas"], hint: "Festive feeling", definition: "https://google.com/search?q=what+does+L%27esprit+de+No%C3%ABl+mean+in+French" },
+  { french: "La magie de Noël", answers: ["the magic of christmas",  "christmas magic"], hint: "Wonder of the season", definition: "https://google.com/search?q=what+does+La+magie+de+No%C3%ABl+mean+in+French" },
+  { french: "Un Noël blanc", answers: ["a white christmas",  "white christmas"], hint: "Snowy holiday", definition: "https://google.com/search?q=what+does+Un+No%C3%ABl+blanc+mean+in+French" },
+  { french: "Le conte de Noël", answers: ["the christmas story",  "the christmas tale",  "a christmas carol"], hint: "Festive tale", definition: "https://google.com/search?q=what+does+Le+conte+de+No%C3%ABl+mean+in+French" },
+  { french: "Le miracle de Noël", answers: ["the christmas miracle",  "christmas miracle"], hint: "Holiday wonder", definition: "https://google.com/search?q=what+does+Le+miracle+de+No%C3%ABl+mean+in+French" },
+  { french: "Le cerf", answers: ["the deer",  "the stag",  "deer",  "stag"], hint: "Antlered forest animal", definition: "https://google.com/search?q=what+does+Le+cerf+mean+in+French" },
+  { french: "Le hibou", answers: ["the owl",  "owl"], hint: "Night bird", definition: "https://google.com/search?q=what+does+Le+hibou+mean+in+French" },
+  { french: "L'ours polaire", answers: ["the polar bear",  "polar bear"], hint: "Arctic animal", definition: "https://google.com/search?q=what+does+L%27ours+polaire+mean+in+French" },
+  { french: "Le rouge-gorge", answers: ["the robin",  "robin"], hint: "Red-breasted bird", definition: "https://google.com/search?q=what+does+Le+rouge-gorge+mean+in+French" },
+  { french: "La forêt enneigée", answers: ["the snowy forest",  "snowy forest"], hint: "White woodland", definition: "https://google.com/search?q=what+does+La+for%C3%AAt+enneig%C3%A9e+mean+in+French" },
+  { french: "Le paysage d'hiver", answers: ["the winter landscape",  "winter landscape",  "the winter scenery"], hint: "Seasonal view", definition: "https://google.com/search?q=what+does+Le+paysage+d%27hiver+mean+in+French" },
+  { french: "La montagne", answers: ["the mountain",  "mountain"], hint: "High peak", definition: "https://google.com/search?q=what+does+La+montagne+mean+in+French" },
+  { french: "Le chalet", answers: ["the chalet",  "the cabin",  "chalet",  "cabin"], hint: "Mountain lodge", definition: "https://google.com/search?q=what+does+Le+chalet+mean+in+French" },
+  { french: "Les sports d'hiver", answers: ["winter sports"], hint: "Snowy activities", definition: "https://google.com/search?q=what+does+Les+sports+d%27hiver+mean+in+French" },
+  { french: "Le ski", answers: ["skiing",  "the ski"], hint: "Slope sport", definition: "https://google.com/search?q=what+does+Le+ski+mean+in+French" },
+  { french: "La tempête de neige", answers: ["the snowstorm",  "the blizzard",  "snowstorm",  "blizzard"], hint: "Heavy snowfall", definition: "https://google.com/search?q=what+does+La+temp%C3%AAte+de+neige+mean+in+French" },
+  { french: "Le verglas", answers: ["black ice",  "the black ice"], hint: "Slippery road hazard", definition: "https://google.com/search?q=what+does+Le+verglas+mean+in+French" },
+  { french: "Le froid glacial", answers: ["the freezing cold",  "freezing cold",  "the icy cold"], hint: "Bitter chill", definition: "https://google.com/search?q=what+does+Le+froid+glacial+mean+in+French" },
+  { french: "Les nuits d'hiver", answers: ["winter nights",  "the winter nights"], hint: "Long darkness", definition: "https://google.com/search?q=what+does+Les+nuits+d%27hiver+mean+in+French" },
+  { french: "Le ciel étoilé", answers: ["the starry sky",  "starry sky"], hint: "Night view", definition: "https://google.com/search?q=what+does+Le+ciel+%C3%A9toil%C3%A9+mean+in+French" },
+  { french: "Le clair de lune", answers: ["the moonlight",  "moonlight"], hint: "Night glow", definition: "https://google.com/search?q=what+does+Le+clair+de+lune+mean+in+French" },
+  { french: "Minuit", answers: ["midnight"], hint: "Twelve o'clock night", definition: "https://google.com/search?q=what+does+Minuit+mean+in+French" },
+  { french: "À minuit", answers: ["at midnight"], hint: "Time of the kiss", definition: "https://google.com/search?q=what+does+%C3%80+minuit+mean+in+French" },
+  { french: "Le compte à rebours", answers: ["the countdown",  "countdown"], hint: "Ten, nine, eight...", definition: "https://google.com/search?q=what+does+Le+compte+%C3%A0+rebours+mean+in+French" },
+  { french: "Les feux d'artifice", answers: ["the fireworks",  "fireworks"], hint: "Sky explosions", definition: "https://google.com/search?q=what+does+Les+feux+d%27artifice+mean+in+French" },
+  { french: "Les bonnes résolutions", answers: ["new year's resolutions",  "resolutions",  "the resolutions",  "good resolutions"], hint: "January promises", definition: "https://google.com/search?q=what+does+Les+bonnes+r%C3%A9solutions+mean+in+French" },
+  { french: "Bonne et heureuse année", answers: ["happy and prosperous new year",  "a good and happy new year",  "happy new year"], hint: "Full year wish", definition: "https://google.com/search?q=what+does+Bonne+et+heureuse+ann%C3%A9e+mean+in+French" },
+  { french: "Bonne santé", answers: ["good health"], hint: "Accompanying wish", definition: "https://google.com/search?q=what+does+Bonne+sant%C3%A9+mean+in+French" },
+  { french: "Je vous souhaite un joyeux Noël", answers: ["i wish you a merry christmas"], hint: "Formal holiday wish", definition: "https://google.com/search?q=what+does+Je+vous+souhaite+un+joyeux+No%C3%ABl+mean+in+French" },
+  { french: "Je te souhaite un joyeux Noël", answers: ["i wish you a merry christmas"], hint: "Informal holiday wish", definition: "https://google.com/search?q=what+does+Je+te+souhaite+un+joyeux+No%C3%ABl+mean+in+French" },
+  { french: "Nous vous souhaitons un joyeux Noël", answers: ["we wish you a merry christmas"], hint: "Group carol line", definition: "https://google.com/search?q=what+does+Nous+vous+souhaitons+un+joyeux+No%C3%ABl+mean+in+French" },
+  { french: "Passe de bonnes fêtes", answers: ["have a good holiday",  "have happy holidays",  "have a good holiday season"], hint: "Informal parting wish", definition: "https://google.com/search?q=what+does+Passe+de+bonnes+f%C3%AAtes+mean+in+French" },
+  { french: "Passez de bonnes fêtes", answers: ["have a good holiday",  "have happy holidays",  "have a good holiday season"], hint: "Formal parting wish", definition: "https://google.com/search?q=what+does+Passez+de+bonnes+f%C3%AAtes+mean+in+French" },
+  { french: "Bonnes fêtes de fin d'année", answers: ["happy holidays",  "season's greetings",  "happy end of year holidays"], hint: "Year-end card wish", definition: "https://google.com/search?q=what+does+Bonnes+f%C3%AAtes+de+fin+d%27ann%C3%A9e+mean+in+French" },
+  { french: "Joyeux Noël à tous", answers: ["merry christmas to all",  "merry christmas everyone",  "merry christmas to everyone"], hint: "Group greeting", definition: "https://google.com/search?q=what+does+Joyeux+No%C3%ABl+%C3%A0+tous+mean+in+French" },
+  { french: "Joyeux Noël et bonne année", answers: ["merry christmas and happy new year"], hint: "Combo wish", definition: "https://google.com/search?q=what+does+Joyeux+No%C3%ABl+et+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Que fais-tu pour Noël", answers: ["what are you doing for christmas"], hint: "Holiday plans question", definition: "https://google.com/search?q=what+does+Que+fais-tu+pour+No%C3%ABl+mean+in+French" },
+  { french: "Qu'est-ce que tu veux pour Noël", answers: ["what do you want for christmas"], hint: "Wish list question", definition: "https://google.com/search?q=what+does+Qu%27est-ce+que+tu+veux+pour+No%C3%ABl+mean+in+French" },
+  { french: "Je veux un chiot pour Noël", answers: ["i want a puppy for christmas"], hint: "Furry wish", definition: "https://google.com/search?q=what+does+Je+veux+un+chiot+pour+No%C3%ABl+mean+in+French" },
+  { french: "J'adore Noël", answers: ["i love christmas"], hint: "Festive enthusiasm", definition: "https://google.com/search?q=what+does+J%27adore+No%C3%ABl+mean+in+French" },
+  { french: "Noël est ma fête préférée", answers: ["christmas is my favorite holiday",  "christmas is my favourite holiday"], hint: "Top celebration", definition: "https://google.com/search?q=what+does+No%C3%ABl+est+ma+f%C3%AAte+pr%C3%A9f%C3%A9r%C3%A9e+mean+in+French" },
+  { french: "C'est bientôt Noël", answers: ["christmas is coming soon",  "it's almost christmas",  "it is almost christmas"], hint: "Approaching holiday", definition: "https://google.com/search?q=what+does+C%27est+bient%C3%B4t+No%C3%ABl+mean+in+French" },
+  { french: "Plus que trois jours avant Noël", answers: ["only three days until christmas",  "just three days before christmas",  "only three days before christmas"], hint: "Short countdown", definition: "https://google.com/search?q=what+does+Plus+que+trois+jours+avant+No%C3%ABl+mean+in+French" },
+  { french: "Le père Noël existe", answers: ["santa exists",  "santa is real"], hint: "Believer's claim", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+existe+mean+in+French" },
+  { french: "Tu crois au père Noël", answers: ["do you believe in santa",  "you believe in santa"], hint: "Belief question", definition: "https://google.com/search?q=what+does+Tu+crois+au+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Il a été sage cette année", answers: ["he was good this year",  "he has been good this year"], hint: "Nice-list verdict", definition: "https://google.com/search?q=what+does+Il+a+%C3%A9t%C3%A9+sage+cette+ann%C3%A9e+mean+in+French" },
+  { french: "Elle a reçu un vélo", answers: ["she got a bike",  "she received a bike",  "she received a bicycle"], hint: "New two-wheeler", definition: "https://google.com/search?q=what+does+Elle+a+re%C3%A7u+un+v%C3%A9lo+mean+in+French" },
+  { french: "Merci pour le cadeau", answers: ["thank you for the gift",  "thanks for the gift",  "thank you for the present",  "thanks for the present"], hint: "Polite gratitude", definition: "https://google.com/search?q=what+does+Merci+pour+le+cadeau+mean+in+French" },
+  { french: "C'est exactement ce que je voulais", answers: ["it's exactly what i wanted",  "that's exactly what i wanted",  "it is exactly what i wanted"], hint: "Perfect gift reaction", definition: "https://google.com/search?q=what+does+C%27est+exactement+ce+que+je+voulais+mean+in+French" },
+  { french: "Tu n'aurais pas dû", answers: ["you shouldn't have",  "you should not have"], hint: "Modest gift reply", definition: "https://google.com/search?q=what+does+Tu+n%27aurais+pas+d%C3%BB+mean+in+French" },
+  { french: "Il ne fallait pas", answers: ["you shouldn't have",  "you didn't have to"], hint: "Polite gift reply", definition: "https://google.com/search?q=what+does+Il+ne+fallait+pas+mean+in+French" },
+  { french: "Qu'est-ce que c'est", answers: ["what is it",  "what is this"], hint: "Unwrapping question", definition: "https://google.com/search?q=what+does+Qu%27est-ce+que+c%27est+mean+in+French" },
+  { french: "Ouvre ton cadeau", answers: ["open your present",  "open your gift"], hint: "Encouraging command", definition: "https://google.com/search?q=what+does+Ouvre+ton+cadeau+mean+in+French" },
+  { french: "Les enfants dorment", answers: ["the children are sleeping",  "the kids are sleeping"], hint: "Quiet household", definition: "https://google.com/search?q=what+does+Les+enfants+dorment+mean+in+French" },
+  { french: "Les enfants sont excités", answers: ["the children are excited",  "the kids are excited"], hint: "Pre-Christmas energy", definition: "https://google.com/search?q=what+does+Les+enfants+sont+excit%C3%A9s+mean+in+French" },
+  { french: "Laisser des biscuits pour le père Noël", answers: ["to leave cookies for santa",  "leave cookies for santa"], hint: "Bedtime offering", definition: "https://google.com/search?q=what+does+Laisser+des+biscuits+pour+le+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Un verre de lait", answers: ["a glass of milk"], hint: "Santa's drink", definition: "https://google.com/search?q=what+does+Un+verre+de+lait+mean+in+French" },
+  { french: "Des carottes pour les rennes", answers: ["carrots for the reindeer"], hint: "Snack for flyers", definition: "https://google.com/search?q=what+does+Des+carottes+pour+les+rennes+mean+in+French" },
+  { french: "Le père Noël descend par la cheminée", answers: ["santa comes down the chimney",  "santa goes down the chimney"], hint: "Sooty entrance", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+descend+par+la+chemin%C3%A9e+mean+in+French" },
+  { french: "Il fait nuit", answers: ["it is dark",  "it's dark",  "it is night"], hint: "Evening sky", definition: "https://google.com/search?q=what+does+Il+fait+nuit+mean+in+French" },
+  { french: "Le traîneau vole", answers: ["the sleigh flies",  "the sleigh is flying"], hint: "Airborne transport", definition: "https://google.com/search?q=what+does+Le+tra%C3%AEneau+vole+mean+in+French" },
+  { french: "Ho ho ho", answers: ["ho ho ho"], hint: "Santa's laugh", definition: "https://google.com/search?q=what+does+Ho+ho+ho+mean+in+French" },
+  { french: "La hotte du père Noël", answers: ["santa's sack",  "santa's bag"], hint: "Gift bag", definition: "https://google.com/search?q=what+does+La+hotte+du+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "La barbe blanche", answers: ["the white beard",  "white beard"], hint: "Santa's chin feature", definition: "https://google.com/search?q=what+does+La+barbe+blanche+mean+in+French" },
+  { french: "Le costume rouge", answers: ["the red suit",  "red suit"], hint: "Santa's outfit", definition: "https://google.com/search?q=what+does+Le+costume+rouge+mean+in+French" },
+  { french: "Le chapeau de père Noël", answers: ["the santa hat",  "santa hat"], hint: "Red pointy cap", definition: "https://google.com/search?q=what+does+Le+chapeau+de+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Le centre commercial", answers: ["the mall",  "the shopping centre",  "the shopping center",  "mall"], hint: "Busy shopping place", definition: "https://google.com/search?q=what+does+Le+centre+commercial+mean+in+French" },
+  { french: "Faire la queue", answers: ["to wait in line",  "wait in line",  "to queue",  "queue"], hint: "Patience required", definition: "https://google.com/search?q=what+does+Faire+la+queue+mean+in+French" },
+  { french: "La photo avec le père Noël", answers: ["the photo with santa",  "photo with santa",  "the picture with santa"], hint: "Mall tradition", definition: "https://google.com/search?q=what+does+La+photo+avec+le+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Le défilé du père Noël", answers: ["the santa claus parade",  "the santa parade",  "santa claus parade"], hint: "Street procession", definition: "https://google.com/search?q=what+does+Le+d%C3%A9fil%C3%A9+du+p%C3%A8re+No%C3%ABl+mean+in+French" },
+  { french: "Les étrennes", answers: ["new year's gifts",  "the new year's gifts",  "new year's money"], hint: "Traditional January gift", definition: "https://google.com/search?q=what+does+Les+%C3%A9trennes+mean+in+French" },
+  { french: "La dinde est au four", answers: ["the turkey is in the oven"], hint: "Cooking status", definition: "https://google.com/search?q=what+does+La+dinde+est+au+four+mean+in+French" },
+  { french: "La dinde est trop cuite", answers: ["the turkey is overcooked"], hint: "Kitchen disaster", definition: "https://google.com/search?q=what+does+La+dinde+est+trop+cuite+mean+in+French" },
+  { french: "La purée de pommes de terre", answers: ["mashed potatoes",  "the mashed potatoes"], hint: "Creamy side", definition: "https://google.com/search?q=what+does+La+pur%C3%A9e+de+pommes+de+terre+mean+in+French" },
+  { french: "La sauce aux canneberges", answers: ["cranberry sauce",  "the cranberry sauce"], hint: "Tart condiment", definition: "https://google.com/search?q=what+does+La+sauce+aux+canneberges+mean+in+French" },
+  { french: "La farce", answers: ["the stuffing",  "stuffing"], hint: "Bird filling", definition: "https://google.com/search?q=what+does+La+farce+mean+in+French" },
+  { french: "Les légumes rôtis", answers: ["roasted vegetables",  "the roasted vegetables",  "roast vegetables"], hint: "Oven side dish", definition: "https://google.com/search?q=what+does+Les+l%C3%A9gumes+r%C3%B4tis+mean+in+French" },
+  { french: "Le dessert", answers: ["the dessert",  "dessert"], hint: "Sweet course", definition: "https://google.com/search?q=what+does+Le+dessert+mean+in+French" },
+  { french: "La tarte au sucre", answers: ["sugar pie",  "the sugar pie"], hint: "Québécois dessert", definition: "https://google.com/search?q=what+does+La+tarte+au+sucre+mean+in+French" },
+  { french: "La tourtière", answers: ["meat pie",  "the meat pie"], hint: "Québécois réveillon dish", definition: "https://google.com/search?q=what+does+La+tourti%C3%A8re+mean+in+French" },
+  { french: "Le pudding de Noël", answers: ["christmas pudding",  "the christmas pudding"], hint: "British plum dessert", definition: "https://google.com/search?q=what+does+Le+pudding+de+No%C3%ABl+mean+in+French" },
+  { french: "La cannelle", answers: ["cinnamon",  "the cinnamon"], hint: "Warm spice", definition: "https://google.com/search?q=what+does+La+cannelle+mean+in+French" },
+  { french: "La muscade", answers: ["nutmeg",  "the nutmeg"], hint: "Eggnog spice", definition: "https://google.com/search?q=what+does+La+muscade+mean+in+French" },
+  { french: "Le clou de girofle", answers: ["the clove",  "clove"], hint: "Studded spice", definition: "https://google.com/search?q=what+does+Le+clou+de+girofle+mean+in+French" },
+  { french: "L'orange", answers: ["the orange",  "orange"], hint: "Stocking fruit", definition: "https://google.com/search?q=what+does+L%27orange+mean+in+French" },
+  { french: "Les fruits secs", answers: ["dried fruit",  "the dried fruit"], hint: "Raisins and dates", definition: "https://google.com/search?q=what+does+Les+fruits+secs+mean+in+French" },
+  { french: "La boîte de chocolats", answers: ["the box of chocolates",  "box of chocolates"], hint: "Sweet gift", definition: "https://google.com/search?q=what+does+La+bo%C3%AEte+de+chocolats+mean+in+French" },
+  { french: "Le panier garni", answers: ["the gift basket",  "gift basket",  "the hamper"], hint: "Filled hamper", definition: "https://google.com/search?q=what+does+Le+panier+garni+mean+in+French" },
+  { french: "L'échange de cadeaux", answers: ["the gift exchange",  "gift exchange"], hint: "Office tradition", definition: "https://google.com/search?q=what+does+L%27%C3%A9change+de+cadeaux+mean+in+French" },
+  { french: "Le père Noël secret", answers: ["secret santa"], hint: "Anonymous gift exchange", definition: "https://google.com/search?q=what+does+Le+p%C3%A8re+No%C3%ABl+secret+mean+in+French" },
+  { french: "Tirer au sort", answers: ["to draw names",  "draw names",  "to draw lots",  "draw lots"], hint: "Random picking", definition: "https://google.com/search?q=what+does+Tirer+au+sort+mean+in+French" },
+  { french: "La fête de Noël au bureau", answers: ["the office christmas party",  "office christmas party"], hint: "Workplace celebration", definition: "https://google.com/search?q=what+does+La+f%C3%AAte+de+No%C3%ABl+au+bureau+mean+in+French" },
+  { french: "La soirée", answers: ["the party",  "the evening",  "party",  "evening"], hint: "Night gathering", definition: "https://google.com/search?q=what+does+La+soir%C3%A9e+mean+in+French" },
+  { french: "Les invités", answers: ["the guests",  "guests"], hint: "Visitors", definition: "https://google.com/search?q=what+does+Les+invit%C3%A9s+mean+in+French" },
+  { french: "Accueillir les invités", answers: ["to welcome the guests",  "welcome the guests"], hint: "Host duty", definition: "https://google.com/search?q=what+does+Accueillir+les+invit%C3%A9s+mean+in+French" },
+  { french: "Bienvenue", answers: ["welcome"], hint: "Doorway greeting", definition: "https://google.com/search?q=what+does+Bienvenue+mean+in+French" },
+  { french: "Entrez", answers: ["come in",  "enter"], hint: "Invitation inside", definition: "https://google.com/search?q=what+does+Entrez+mean+in+French" },
+  { french: "Il fait chaud ici", answers: ["it's warm in here",  "it is warm here",  "it's warm here"], hint: "Cozy indoors", definition: "https://google.com/search?q=what+does+Il+fait+chaud+ici+mean+in+French" },
+  { french: "Le cadeau fait à la main", answers: ["the handmade gift",  "handmade gift",  "the homemade gift"], hint: "Crafted present", definition: "https://google.com/search?q=what+does+Le+cadeau+fait+%C3%A0+la+main+mean+in+French" },
+  { french: "Le cadeau de dernière minute", answers: ["the last minute gift",  "last minute gift"], hint: "Rushed present", definition: "https://google.com/search?q=what+does+Le+cadeau+de+derni%C3%A8re+minute+mean+in+French" },
+  { french: "Le reçu", answers: ["the receipt",  "receipt"], hint: "Proof of purchase", definition: "https://google.com/search?q=what+does+Le+re%C3%A7u+mean+in+French" },
+  { french: "Échanger un cadeau", answers: ["to exchange a gift",  "exchange a gift",  "to return a gift"], hint: "Post-holiday swap", definition: "https://google.com/search?q=what+does+%C3%89changer+un+cadeau+mean+in+French" },
+  { french: "Les soldes", answers: ["the sales",  "sales"], hint: "Post-holiday discounts", definition: "https://google.com/search?q=what+does+Les+soldes+mean+in+French" },
+  { french: "Ranger les décorations", answers: ["to put away the decorations",  "put away the decorations"], hint: "January chore", definition: "https://google.com/search?q=what+does+Ranger+les+d%C3%A9corations+mean+in+French" },
+  { french: "Démonter le sapin", answers: ["to take down the tree",  "take down the tree"], hint: "End of the season", definition: "https://google.com/search?q=what+does+D%C3%A9monter+le+sapin+mean+in+French" },
+  { french: "Noël approche", answers: ["christmas is approaching",  "christmas is coming",  "christmas is near"], hint: "Getting closer", definition: "https://google.com/search?q=what+does+No%C3%ABl+approche+mean+in+French" },
+  { french: "Le temps des fêtes", answers: ["the holiday season",  "holiday season",  "the festive season"], hint: "Québécois term for the season", definition: "https://google.com/search?q=what+does+Le+temps+des+f%C3%AAtes+mean+in+French" },
+  { french: "La fête", answers: ["the party",  "the celebration",  "the holiday",  "party"], hint: "Celebration", definition: "https://google.com/search?q=what+does+La+f%C3%AAte+mean+in+French" },
+  { french: "Fêter Noël", answers: ["to celebrate christmas",  "celebrate christmas"], hint: "Mark the holiday", definition: "https://google.com/search?q=what+does+F%C3%AAter+No%C3%ABl+mean+in+French" },
+  { french: "Célébrer", answers: ["to celebrate",  "celebrate"], hint: "Festive verb", definition: "https://google.com/search?q=what+does+C%C3%A9l%C3%A9brer+mean+in+French" },
+  { french: "Le souhait", answers: ["the wish",  "wish"], hint: "Hoped-for thing", definition: "https://google.com/search?q=what+does+Le+souhait+mean+in+French" },
+  { french: "Faire un vœu", answers: ["to make a wish",  "make a wish"], hint: "Hopeful act", definition: "https://google.com/search?q=what+does+Faire+un+v%C5%93u+mean+in+French" },
+  { french: "La tradition", answers: ["the tradition",  "tradition"], hint: "Repeated custom", definition: "https://google.com/search?q=what+does+La+tradition+mean+in+French" },
+  { french: "Une tradition familiale", answers: ["a family tradition",  "family tradition"], hint: "Inherited custom", definition: "https://google.com/search?q=what+does+Une+tradition+familiale+mean+in+French" },
+  { french: "Les souvenirs", answers: ["the memories",  "memories",  "the souvenirs"], hint: "Recollections", definition: "https://google.com/search?q=what+does+Les+souvenirs+mean+in+French" },
+  { french: "Le bas de Noël", answers: ["the christmas stocking",  "christmas stocking"], hint: "Québécois sock term", definition: "https://google.com/search?q=what+does+Le+bas+de+No%C3%ABl+mean+in+French" },
+  { french: "Les bas sont accrochés", answers: ["the stockings are hung",  "the stockings are hanging"], hint: "Mantel display", definition: "https://google.com/search?q=what+does+Les+bas+sont+accroch%C3%A9s+mean+in+French" },
+  { french: "La lumière des bougies", answers: ["the candlelight",  "candlelight"], hint: "Soft flame glow", definition: "https://google.com/search?q=what+does+La+lumi%C3%A8re+des+bougies+mean+in+French" },
+  { french: "Le cantique", answers: ["the hymn",  "hymn",  "the carol"], hint: "Church song", definition: "https://google.com/search?q=what+does+Le+cantique+mean+in+French" },
+  { french: "Il est né le divin enfant", answers: ["he is born the divine child"], hint: "Traditional French carol", definition: "https://google.com/search?q=what+does+Il+est+n%C3%A9+le+divin+enfant+mean+in+French" },
+  { french: "Minuit, chrétiens", answers: ["o holy night"], hint: "French carol title", definition: "https://google.com/search?q=what+does+Minuit%2C+chr%C3%A9tiens+mean+in+French" },
+  { french: "L'église", answers: ["the church",  "church"], hint: "Place of worship", definition: "https://google.com/search?q=what+does+L%27%C3%A9glise+mean+in+French" },
+  { french: "La nuit de Noël", answers: ["christmas night",  "the night of christmas"], hint: "Holy evening", definition: "https://google.com/search?q=what+does+La+nuit+de+No%C3%ABl+mean+in+French" },
+  { french: "Les vœux de bonheur", answers: ["wishes of happiness",  "best wishes for happiness"], hint: "Joyful wishes", definition: "https://google.com/search?q=what+does+Les+v%C5%93ux+de+bonheur+mean+in+French" },
+  { french: "Le bonheur", answers: ["happiness",  "the happiness"], hint: "Joyful feeling", definition: "https://google.com/search?q=what+does+Le+bonheur+mean+in+French" },
+  { french: "Croire en la magie", answers: ["to believe in magic",  "believe in magic"], hint: "Childlike faith", definition: "https://google.com/search?q=what+does+Croire+en+la+magie+mean+in+French" },
+  { french: "Le grenier", answers: ["the attic",  "attic"], hint: "Decoration storage", definition: "https://google.com/search?q=what+does+Le+grenier+mean+in+French" },
+  { french: "La boîte de décorations", answers: ["the box of decorations",  "the decoration box"], hint: "Stored ornaments", definition: "https://google.com/search?q=what+does+La+bo%C3%AEte+de+d%C3%A9corations+mean+in+French" },
+  { french: "Le sapin artificiel", answers: ["the artificial tree",  "artificial tree",  "the fake tree"], hint: "Plastic evergreen", definition: "https://google.com/search?q=what+does+Le+sapin+artificiel+mean+in+French" },
+  { french: "Le vrai sapin", answers: ["the real tree",  "real tree"], hint: "Living evergreen", definition: "https://google.com/search?q=what+does+Le+vrai+sapin+mean+in+French" },
+  { french: "Les aiguilles de pin", answers: ["the pine needles",  "pine needles"], hint: "Falling greenery", definition: "https://google.com/search?q=what+does+Les+aiguilles+de+pin+mean+in+French" },
+  { french: "Ça sent le sapin", answers: ["it smells like pine",  "it smells like fir"], hint: "Forest aroma", definition: "https://google.com/search?q=what+does+%C3%87a+sent+le+sapin+mean+in+French" },
+  { french: "L'odeur de la cannelle", answers: ["the smell of cinnamon",  "smell of cinnamon"], hint: "Spicy aroma", definition: "https://google.com/search?q=what+does+L%27odeur+de+la+cannelle+mean+in+French" },
+  { french: "Les biscuits sortent du four", answers: ["the cookies are coming out of the oven",  "the cookies come out of the oven"], hint: "Fresh baking", definition: "https://google.com/search?q=what+does+Les+biscuits+sortent+du+four+mean+in+French" },
+  { french: "Les restes", answers: ["the leftovers",  "leftovers"], hint: "Next-day food", definition: "https://google.com/search?q=what+does+Les+restes+mean+in+French" },
+  { french: "J'ai trop mangé", answers: ["i ate too much",  "i have eaten too much"], hint: "Post-feast regret", definition: "https://google.com/search?q=what+does+J%27ai+trop+mang%C3%A9+mean+in+French" },
+  { french: "Je suis plein", answers: ["i am full",  "i'm full"], hint: "Stuffed feeling", definition: "https://google.com/search?q=what+does+Je+suis+plein+mean+in+French" },
+  { french: "La sieste", answers: ["the nap",  "nap"], hint: "Afternoon rest", definition: "https://google.com/search?q=what+does+La+sieste+mean+in+French" },
+  { french: "Regarder un film de Noël", answers: ["to watch a christmas movie",  "watch a christmas movie"], hint: "Couch activity", definition: "https://google.com/search?q=what+does+Regarder+un+film+de+No%C3%ABl+mean+in+French" },
+  { french: "Le film de Noël", answers: ["the christmas movie",  "christmas movie",  "the christmas film"], hint: "Festive cinema", definition: "https://google.com/search?q=what+does+Le+film+de+No%C3%ABl+mean+in+French" },
+  { french: "Maman j'ai raté l'avion", answers: ["home alone"], hint: "Famous movie title in French", definition: "https://google.com/search?q=what+does+Maman+j%27ai+rat%C3%A9+l%27avion+mean+in+French" },
+  { french: "Le Pôle Express", answers: ["the polar express"], hint: "Train movie title", definition: "https://google.com/search?q=what+does+Le+P%C3%B4le+Express+mean+in+French" },
+  { french: "La Reine des neiges", answers: ["frozen",  "the snow queen"], hint: "Icy princess film", definition: "https://google.com/search?q=what+does+La+Reine+des+neiges+mean+in+French" },
+  { french: "Les fêtes sont finies", answers: ["the holidays are over"], hint: "Back to routine", definition: "https://google.com/search?q=what+does+Les+f%C3%AAtes+sont+finies+mean+in+French" },
+  { french: "À l'année prochaine", answers: ["see you next year",  "until next year"], hint: "Year-end goodbye", definition: "https://google.com/search?q=what+does+%C3%80+l%27ann%C3%A9e+prochaine+mean+in+French" }
+];
+
 let blitzInterval = null;
 let INITIAL_TIMER_SECONDS = 30;
 
@@ -739,22 +1030,62 @@ boost(soundWin, 2);
 const soundWrong = new Audio("Sounds/wrong.mp3");
 boost(soundWrong, 2);
 const soundRoll = new Audio("Sounds/dice.mp3");
+soundRoll.preload = 'none';
 boost(soundRoll, 3);
 const soundJeopardy = new Audio('Sounds/jeopardy.mp3');
+soundJeopardy.preload = 'none';
 const bgm = new Audio('Sounds/November/bgm.mp3');
+bgm.preload = 'none';
 bgm.loop = true;
 bgm.volume = 0;
 const bgm2 = new Audio('Sounds/November/bgm2.mp3');
 bgm2.loop = true;
+bgm2.preload = 'none';
 bgm2.volume = 0;
 const bgm3 = new Audio('Sounds/November/bgm3.mp3');
+bgm3.preload = 'none';
 bgm3.loop = true;
 bgm3.volume = 0;
+const bgm4 = new Audio('Sounds/December/bgm.mp3');
+bgm4.preload = 'none';
+bgm4.loop = true;
+bgm4.volume = 0;
 
 const BGM_VOLUME = 0.2;
 const FADE_MS = 500;
 const fadeTimers = new WeakMap();
 const playbackRequested = new WeakMap();
+
+const gifBlobs = new Map();
+
+async function loadGif(gif) {
+  if (!gifBlobs.has(gif)) {
+    const res = await fetch(gif.getAttribute('src'));
+    gifBlobs.set(gif, await res.blob());
+  }
+  return gifBlobs.get(gif);
+}
+
+document.querySelectorAll('.rightGif, .wrongGif, .sznRightGif, .sznWrongGif')
+  .forEach(g => loadGif(g).catch(() => {}));
+
+async function playGif(gif, ms, onDone) {
+  try {
+    const blob = await loadGif(gif);
+    const url = URL.createObjectURL(blob);
+    gif.onload = () => {
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        onDone();
+      }, ms);
+    };
+    gif.src = url;
+  } catch {
+    setTimeout(onDone, ms);
+  }
+  gif.hidden = false;
+  gif.classList.remove('hidden');
+}
 
 function fadeTo(target, sound, onDone) {
   const existingTimer = fadeTimers.get(sound);
@@ -795,7 +1126,7 @@ function retryBgmOnInteraction() {
   const retry = () => {
     events.forEach(e => window.removeEventListener(e, retry, true));
     bgmRetryPending = false;
-    checkSeasonal();   // starts the right track if a seasonal game is still showing and not muted
+    checkLimited();
   };
   events.forEach(e => window.addEventListener(e, retry, true));
 }
@@ -850,6 +1181,21 @@ function stopBgm3() {
   });
 }
 
+function startBgm4() {
+  playbackRequested.set(bgm4, true);
+  bgm4.play().then(() => {
+    if (playbackRequested.get(bgm4)) fadeTo(BGM_VOLUME, bgm4);
+  }).catch(bgmPlayFailed);
+}
+
+function stopBgm4() {
+  playbackRequested.set(bgm4, false);
+  fadeTo(0, bgm4, () => {
+    bgm4.pause();
+    bgm4.currentTime = 0;
+  });
+}
+
 function stopJeopardy() {
   try {
     soundJeopardy.pause();
@@ -862,7 +1208,7 @@ function stopJeopardy() {
 let bgmPausedByHide = [];
 
 function pauseBgmWhileHidden() {
-  bgmPausedByHide = [bgm, bgm2, bgm3].filter(s => playbackRequested.get(s) && !s.paused);
+  bgmPausedByHide = [bgm, bgm2, bgm3, bgm4].filter(s => playbackRequested.get(s) && !s.paused);
   bgmPausedByHide.forEach(s => s.pause());
   soundJeopardy.muted = true;
 }
@@ -888,7 +1234,34 @@ const KEY = "customPhrases";
 
 let backToScreen = 0;
 
-const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, seasonal: seasonalPhrases, seasonal2: seasonal2Phrases, seasonal3: seasonal3Phrases };
+const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, remembrance: remembrancePhrases, thanksgiving: thanksgivingPhrases, gtaVi: gtaViPhrases, christmas: christmasPhrases };
+
+const LIMITED_MODES = ['remembrance', 'thanksgiving', 'gtaVi', 'christmas'];
+
+// One-time move of saved data from the old mode names to the new ones.
+// Safe to delete once everyone has visited the site since this update.
+(function migrateOldModeNames() {
+  const RENAMES = { seasonal: 'remembrance', seasonal2: 'thanksgiving', seasonal3: 'gtaVi' };
+  const renameKey = key => {
+    const [base, ...rest] = key.split('_');
+    return RENAMES[base] ? [RENAMES[base], ...rest].join('_') : key;
+  };
+  try {
+    const mode = JSON.parse(localStorage.getItem('frenchGamemode'));
+    if (RENAMES[mode]) localStorage.setItem('frenchGamemode', JSON.stringify(RENAMES[mode]));
+
+    for (const storageKey of ['frenchScores', 'frenchSavedPhrases']) {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (!saved || typeof saved !== 'object') continue;
+      const moved = {};
+      for (const [key, value] of Object.entries(saved)) {
+        const newKey = renameKey(key);
+        if (newKey === key || !(newKey in moved)) moved[newKey] = value;   // never overwrite data already under a new name
+      }
+      localStorage.setItem(storageKey, JSON.stringify(moved));
+    }
+  } catch {}
+})();
 
 let currentMode = load('frenchGamemode', 'all');
 
@@ -902,7 +1275,7 @@ if (currentMode === 'blitz') {
 let phrases = phrasesByMode[currentMode];
 
 let savedPhrases = load('frenchSavedPhrases', {});
-let current = savedPhrases[currentMode] ?? null;
+let current = savedPhrases[scoreKey()] ?? null;
 
 if (savedPhrases.custom && !Array.isArray(savedPhrases.custom.answers)) delete savedPhrases.custom;
 
@@ -934,7 +1307,7 @@ function focus() {
 document.getElementById("userInput").focus();
 };
 
-const BASE_MODES = ['all', 'easy', 'medium', 'hard', 'custom', 'seasonal', 'seasonal2', 'seasonal3'];
+const BASE_MODES = ['all', 'easy', 'medium', 'hard', 'custom', ...LIMITED_MODES];
 const MODE_VARIANTS = ['', '_blitz', '_listen', '_blitzListen'];
 const SCORE_MODES = BASE_MODES.flatMap(m => MODE_VARIANTS.map(v => `${m}${v}`));
 let modeScores = {};
@@ -976,9 +1349,15 @@ function showScore() {
     listen: 'Listen only',
     blitzListen: 'Blitz + Listen only'
   };
+  const MODE_NAMES = {
+    remembrance: 'Remembrance',
+    thanksgiving: 'Thanksgiving',
+    gtaVi: 'GTA VI',
+    christmas: 'Christmas'
+  };
   const labelOf = key => {
     const [base, variant] = key.split('_');
-    const baseName = base.charAt(0).toUpperCase() + base.slice(1);
+    const baseName = MODE_NAMES[base] || base.charAt(0).toUpperCase() + base.slice(1);
     return variant ? `${baseName} (${VARIANT_LABELS[variant] || variant})` : baseName;
   };
   const isBlitzKey = key => key.endsWith('_blitz') || key.endsWith('_blitzListen');
@@ -1021,7 +1400,8 @@ showScore();
     blitzBox.addEventListener('change', () => {
       blitzOn = blitzBox.checked;
       save('frenchBlitz', blitzOn);
-      syncScore();          // switch the score line to the active mode combination
+      syncScore();
+      current = savedPhrases[scoreKey()] ?? null;
       showScore();
     });
   }
@@ -1035,7 +1415,6 @@ showScore();
     });
   }
 })();
-// ---------- end checkboxes ----------
 
 function invalidErr(log) {
   document.querySelector('.submit').hidden = true;
@@ -1074,7 +1453,7 @@ function showStartScreen() {
   document.getElementById('bugs').hidden = true;
 
   showScoreBool(false);
-  checkSeasonal();
+  checkLimited();
 }
 
 function showScoreBool(bool) {
@@ -1111,122 +1490,74 @@ function showGameComponents(mode) {
   document.getElementById("result").hidden = true;
   document.getElementById("game").hidden = false;
   document.getElementById('userInput').value = '';
-  checkSeasonal(mode);
+  checkLimited(mode);
   focus();
 }
 
-function checkSeasonal(mode) {
-  const activeMode = mode || currentMode;
+// One entry per limited-time mode: its music and its overlay
+const LIMITED_EFFECTS = {
+  remembrance:  { music: bgm,  overlay: '.remembranceOverlay' },
+  thanksgiving: { music: bgm2, overlay: '.thanksgivingOverlay' },
+  gtaVi:        { music: bgm3, overlay: '.gtaViOverlay' },
+  christmas:    { music: bgm4, overlay: '.christmasOverlay' },
+};
+const ALL_BGM = [bgm, bgm2, bgm3, bgm4];
 
+function startMusic(sound) {
+  playbackRequested.set(sound, true);
+  sound.play().then(() => {
+    if (playbackRequested.get(sound)) fadeTo(BGM_VOLUME, sound);
+  }).catch(bgmPlayFailed);
+}
+
+function stopMusic(sound) {
+  playbackRequested.set(sound, false);
+  fadeTo(0, sound, () => {
+    sound.pause();
+    sound.currentTime = 0;
+  });
+}
+
+function checkLimited(mode) {
+  const activeMode = mode || currentMode;
   const isGameVisible = !document.getElementById("game").hidden;
   const isResultVisible = !document.getElementById("result").hidden;
+  const active = (isGameVisible || isResultVisible) ? LIMITED_EFFECTS[activeMode] : null;
 
-  const shouldShowOverlay = activeMode === 'seasonal' && (isGameVisible || isResultVisible);
-  const shouldShowOverlay2 = activeMode === 'seasonal2' && (isGameVisible || isResultVisible);
-  const shouldShowOverlay3 = activeMode === 'seasonal3' && (isGameVisible || isResultVisible);
-
-  // overlays only show on the game/result screen, and only for their own mode
-  document.querySelector('.seasonalOverlay').hidden  = !shouldShowOverlay;
-  document.querySelector('.seasonal2Overlay').hidden = !shouldShowOverlay2;
-  document.querySelector('.seasonal3Overlay').hidden = !shouldShowOverlay3;
-
-  document.body.classList.remove('halloween');
-  document.body.classList.remove('seasonal');
-  document.body.classList.remove('seasonal2');
-  document.body.classList.remove('seasonal3');
-  if (shouldShowOverlay) {
-    document.body.classList.add('seasonal');
-    document.body.classList.remove('seasonal2');
-    stopBgm2();
-    document.getElementById('mute').hidden = false;
-
-    document.querySelectorAll('.move-button, button, button[type="game"]').forEach(b => {
-      const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
-      const isGamemodeMenuButton = b.closest('#gamemode');
-      const isBugReportButton = b.textContent.includes('Report a Bug');
-      
-      if (!isResetButton && !isGamemodeMenuButton && !isBugReportButton) {
-        b.classList.add('seasonal');
-      } else {
-        b.classList.remove('seasonal');
-      }
-    });
-
-    if (!muted && bgm.paused) {
-      startBgm();
-    }
-    } else if (shouldShowOverlay2) {
-    document.body.classList.add('seasonal2');
-    stopBgm();
-    document.getElementById('mute').hidden = false;
-
-    document.querySelectorAll('.move-button, button, button[type="game"]').forEach(b => {
-      const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
-      const isGamemodeMenuButton = b.closest('#gamemode');
-      const isBugReportButton = b.textContent.includes('Report a Bug');
-      
-      if (!isResetButton && !isGamemodeMenuButton && !isBugReportButton) {
-        b.classList.add('seasonal');
-      } else {
-        b.classList.remove('seasonal');
-      }
-    });
-
-    if (!muted && bgm2.paused) {
-      startBgm2();
-    }
-  } else if (shouldShowOverlay3) {
-    document.body.classList.add('seasonal3');
-    document.getElementById('mute').hidden = false;
-
-    document.querySelectorAll('.move-button, button, button[type="game"]').forEach(b => {
-      const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
-      const isGamemodeMenuButton = b.closest('#gamemode');
-      const isBugReportButton = b.textContent.includes('Report a Bug');
-      
-      if (!isResetButton && !isGamemodeMenuButton && !isBugReportButton) {
-        b.classList.add('seasonal');
-      } else {
-        b.classList.remove('seasonal');
-      }
-    });
-
-    if (!muted && bgm3.paused) {
-      startBgm3();
-    }
-  } else {
-    document.getElementById('mute').hidden = true;
-    stopBgm();
-    stopBgm2();
-    stopBgm3();
+  // Overlays: only the active mode's overlay shows
+  for (const [name, fx] of Object.entries(LIMITED_EFFECTS)) {
+    const overlay = document.querySelector(fx.overlay);
+    if (overlay) overlay.hidden = !(active && name === activeMode);
+    document.body.classList.toggle(name, !!active && name === activeMode);
   }
+  document.body.classList.remove('halloween');
+
+  // Buttons get the limited style only while a limited mode is showing
+  document.querySelectorAll('.move-button, button, button[type="game"]').forEach(b => {
+    const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
+    const isGamemodeMenuButton = b.closest('#gamemode');
+    const isBugReportButton = b.textContent.includes('Report a Bug');
+    b.classList.toggle('limited', !!active && !isResetButton && !isGamemodeMenuButton && !isBugReportButton);
+  });
+
+  document.getElementById('mute').hidden = !active;
+
+  // Music: stop every track except the active mode's one
+  for (const sound of ALL_BGM) {
+    if ((!active || sound !== active.music) && (playbackRequested.get(sound) || !sound.paused)) stopMusic(sound);
+  }
+  if (active && !muted && active.music.paused) startMusic(active.music);
 }
 
 let muted = false;
 
 function toggleMute() {
-  const baseMode = currentMode.replace("listen", "");
-    if (!muted) {
-      if (baseMode === 'seasonal') {
-        stopBgm();
-      } else if (baseMode === 'seasonal2') {
-        stopBgm2();
-      } else {
-        stopBgm3();
-      }
-      document.getElementById('mute').textContent = '🔇';
-      muted = true;
-    } else {
-      if (baseMode === 'seasonal') {
-        startBgm();
-      } else if (baseMode === 'seasonal2') {
-        startBgm2();
-      } else {
-        startBgm3();
-      }
-      document.getElementById('mute').textContent = '🔊';
-      muted = false;
-    }
+  const fx = LIMITED_EFFECTS[currentMode];
+  muted = !muted;
+  document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
+  if (!fx) return;
+  if (muted) stopMusic(fx.music);
+  else startMusic(fx.music);
 }
 
 function error(mes) {
@@ -1248,7 +1579,6 @@ function setHashQuietly(name) {
 }
 
 async function startGame(mode = currentMode) {
-  // dim every button (including the gamemode screen's) until loading is done
   const LOADING_BTNS = '.btn, #gamemode button';
   const dimmed = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.classList.contains('btn-loaded'));
   const restoreButtons = () => dimmed.forEach(el => el.classList.add('btn-loaded'));
@@ -1261,7 +1591,7 @@ async function startGame(mode = currentMode) {
   };
 
     let allowed = true;
-  if (mode === 'seasonal' || mode === 'seasonal2' || mode === 'seasonal3') {
+  if (LIMITED_MODES.includes(mode)) {
     await getServerTime();
     if (!serverCalendar) {
       restoreButtons();
@@ -1271,9 +1601,9 @@ async function startGame(mode = currentMode) {
     }
     const year = Number(serverCalendar[0]);
     const month = Number(serverCalendar[1]);
-    const clock = getServerClock();   // clock.h / clock.m / clock.s = server time right now
+    const clock = getServerClock();
 
-    if (mode === 'seasonal' || mode === 'seasonal2' || mode === 'seasonal3') {
+    if (LIMITED_MODES.includes(mode)) {
       allowed = (year < 2027 && month === 11);
     }
   }
@@ -1290,24 +1620,28 @@ async function startGame(mode = currentMode) {
   syncScore();
   if (blitzOn) score.losses = 0;
   updateScore();
-  document.querySelector('.seasonalOverlay').hidden = true;
-  document.querySelector('.seasonal2Overlay').hidden = true;
-  document.querySelector('.seasonal3Overlay').hidden = true;
+  document.querySelector('.remembranceOverlay').hidden = true;
+  document.querySelector('.thanksgivingOverlay').hidden = true;
+  document.querySelector('.gtaViOverlay').hidden = true;
+  document.querySelector('.christmasOverlay').hidden = true;
 
   document.getElementById('timer-display').hidden = true;
   document.getElementById('hint').textContent = null;
-  document.getElementById('hint-btn').hidden = blitzOn;      // no hints or rerolls in Blitz
+  document.getElementById('hint-btn').hidden = blitzOn;
   document.querySelector('.reroll').hidden = blitzOn;
 
-  if (mode === 'seasonal') {
-    document.querySelector('.seasonalOverlay').hidden = false;
-  } else if (mode === 'seasonal2') {
-    document.querySelector('.seasonal2Overlay').hidden = false;
-  } else if (mode === 'seasonal3') {
-    try { document.querySelector('.seasonal3Overlay').hidden = false; }
+  if (mode === 'remembrance') {
+    document.querySelector('.remembranceOverlay').hidden = false;
+  } else if (mode === 'thanksgiving') {
+    document.querySelector('.thanksgivingOverlay').hidden = false;
+  } else if (mode === 'gtaVi') {
+    try { document.querySelector('.gtaViOverlay').hidden = false; }
+    catch {}
+  } else if (mode === 'christmas') {
+    try { document.querySelector('.christmasOverlay').hidden = false; }
     catch {}
   } else {
-    document.body.classList.remove('seasonal');
+    document.body.classList.remove('remembrance');
   }
 
   if (blitzOn) {
@@ -1315,8 +1649,7 @@ async function startGame(mode = currentMode) {
     document.getElementById('timer-display').hidden = false;
     blitzStartTime = performance.now();
     startBlitzCountdown();
-    // the limited-time modes have their own music, so skip the countdown music there
-    if (!mode.includes('seasonal')) {
+    if (!LIMITED_MODES.includes(mode)) {
       playbackRequested.set(soundJeopardy, true);
       soundJeopardy.muted = document.hidden;
       soundJeopardy.play().catch(() => {});
@@ -1327,8 +1660,8 @@ async function startGame(mode = currentMode) {
   phrases = phrasesByMode[mode];
   localStorage.setItem('frenchGamemode', JSON.stringify(mode));
 
-  const saved = savedPhrases[mode];
-  if (saved && !blitzOn) {         // Blitz always starts on a fresh phrase
+  const saved = savedPhrases[scoreKey()];
+  if (saved && !blitzOn) {
     current = saved;
     showPhrase();
   } else {
@@ -1435,7 +1768,7 @@ function checkAnswer() {
     if (!userInput.trim()) {
       invalidErr('INVALID ENTRY'); return
     }
-    delete savedPhrases[currentMode];
+    delete savedPhrases[scoreKey()];
     storeSavedPhrases();
 
     document.getElementById("result").hidden = false;
@@ -1443,9 +1776,9 @@ function checkAnswer() {
     document.getElementById("goAgain").hidden = false;
     document.getElementById("game").hidden = true;
 
-    checkSeasonal();
+    checkLimited();
 
-    let gif = (baseMode === 'seasonal') 
+    let gif = (baseMode === 'remembrance') 
       ? document.querySelector(isCorrect ? ".sznRightGif" : ".sznWrongGif")
       : document.querySelector(isCorrect ? ".rightGif" : ".wrongGif");
 
@@ -1462,13 +1795,11 @@ function checkAnswer() {
     }
     
     if (gif) {
-      gif.hidden = false;
-      gif.classList.remove('hidden');
-      setTimeout(() => {
-        if (!currentMode.includes('seasonal')) gif.hidden = true; 
+      playGif(gif, 1300, () => {
+        if (!LIMITED_MODES.includes(currentMode)) gif.hidden = true;
         else gif.classList.add('hidden');
         document.getElementById("goAgain").hidden = false;
-      }, 1500);
+      });
     } else {
       document.getElementById("goAgain").hidden = false;
     }
@@ -1494,7 +1825,7 @@ function reroll() {
     showAnswers();
     document.getElementById("game").hidden = true;
     document.getElementById("result").hidden = false;
-    checkSeasonal();
+    checkLimited();
     prevFrench = current.french;
     score.losses++;
   }
@@ -1502,7 +1833,6 @@ function reroll() {
   pickPhrase();
 }
 
-// Shows the current phrase, or in Listen only mode hides it and says it out loud.
 function showPhrase() {
   if (!listenOnly) {
     msg.textContent = current.french;
@@ -1521,7 +1851,7 @@ function pickPhrase() {
   } while (next.french === current?.french && phrases.length > 1);
   current = next;
   prevFrench = current.french;
-  savedPhrases[currentMode] = current;
+  savedPhrases[scoreKey()] = current;
   storeSavedPhrases();
   showPhrase();
 }
@@ -1548,9 +1878,9 @@ function gamemode() {
   document.getElementById('custom').hidden = true;
   document.getElementById('gamemode').hidden = false;
   document.getElementById('game').hidden = true;
-  document.body.classList.remove('seasonal');
+  document.body.classList.remove('remembrance');
   showScoreBool(true);
-  checkSeasonal();
+  checkLimited();
 }
 
 function showAbtErrors() {
@@ -1618,7 +1948,7 @@ function hint() {
     const matchedPhrase = phrases.find(p => p.french === current.french);
     if (matchedPhrase && matchedPhrase.hint) {
         current.hint = matchedPhrase.hint;
-        savedPhrases[currentMode] = current;
+        savedPhrases[scoreKey()] = current;
         storeSavedPhrases();
     }
   }
@@ -1643,19 +1973,53 @@ async function copyLink() {
   }
 }
 
+const themeSelect = document.querySelector('.select');
+let lastTheme = themeSelect.selectedOptions[0] || document.getElementById('originalThemeOption');
+
+themeSelect.addEventListener('change', () => {
+  const chosen = themeSelect.selectedOptions[0];
+  if (chosen.id !== 'customThemeOption') lastTheme = chosen;
+});
+
+function customTheme() {
+  const prevSelected = lastTheme;
+
+  document.getElementById('customThemeRow').hidden = false;
+  document.getElementById('customThemeRgb1').focus();
+  prevHash = location.hash;
+  setHashQuietly('theme');
+  document.getElementById('customThemeOption').selected = true;
+
+  function closeOnOutsideClick(e) {
+    if (e.target.closest('.customTheme')) return;
+
+    document.removeEventListener('mousedown', closeOnOutsideClick);
+    document.getElementById('customThemeRow').hidden = true;
+    if (prevHash === '#theme') setHashQuietly('start');
+    else setHashQuietly(prevHash);
+    prevSelected.selected = true;
+  }
+
+  document.addEventListener('mousedown', closeOnOutsideClick);
+}
+
+function setCustomTheme() {
+  const rgb1 = document.getElementById('customThemeRgb1').value;
+  const rgb2 = document.getElementById('customThemeRgb2').value;
+  const rgb3 = document.getElementById('customThemeRgb3').value;
+  try {document.documentElement.style.setProperty('--bg-color', `rgb(${rgb1}, ${rgb2}, ${rgb3})`);} catch {};
+};
+
 function cameFromProjects() {
   const KEY = 'cameFromProjects';
   const nav = performance.getEntriesByType('navigation')[0];
 
-  // Reload: keep the answer from the original visit
   if (nav && nav.type === 'reload') {
     try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; }
   }
 
-  // Fresh visit: work it out from scratch
   let result = false;
 
-  // 1. Referrer
   try {
     if (document.referrer) {
       const url = new URL(document.referrer);
@@ -1670,12 +2034,10 @@ function cameFromProjects() {
     }
   } catch (e) {}
 
-  // 2. ?from=my-projects
   if (!result) {
     result = new URLSearchParams(location.search).get('from') === 'my-projects';
   }
 
-  // Save for reloads only (overwrites the old value either way)
   try { sessionStorage.setItem(KEY, result ? '1' : '0'); } catch (e) {}
 
   return result;
@@ -1687,7 +2049,6 @@ if (cameFromProjects()) {
 }
 
 addEventListener('click', btn => {
-
   const thisV = btn.target.value;
   const valid = btn.target.hasAttribute('data-valid');
   if (valid) {
@@ -1697,14 +2058,15 @@ addEventListener('click', btn => {
     }
 });
 
-const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs'];
+const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme'];
 
 const ROUTES = {
   bugs: showBugs,
   gamemode: gamemode,
   start: showStartScreen,
   errors: showAbtErrors,
-  game: startGame
+  game: startGame,
+  theme: customTheme
 };
 
 function routeFromHash() {
@@ -1712,9 +2074,11 @@ function routeFromHash() {
   if (internalHash === name) { internalHash = null; return; }
   if (!ROUTES[name]) {document.getElementById('startScreen').hidden = false; setHashQuietly('start'); return}
 
-  SCREENS.forEach(id => document.getElementById(id).hidden = true);
+  SCREENS.forEach(id => {try{document.getElementById(id).hidden = true;} catch{}});
   ROUTES[name]();
-  
+  if (name === 'theme') {
+    showStartScreen();
+  }
 }
 
 routeFromHash();
@@ -1727,6 +2091,33 @@ document.querySelectorAll('.r-btn').forEach(element => {
   element.classList.add('r-btn-loaded');
 });
 
+document.querySelectorAll('input[type="number"]').forEach(input => {
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '');
+      
+      if (Number(input.value) > 255) {
+        input.value = 255;
+      }
+    });
+  });
+
+document.querySelectorAll('.customTheme').forEach(() => {
+  addEventListener('paste', (event) => {
+    const pastedText = (event.clipboardData || window.clipboardData).getData('text');
+    
+    const numbers = pastedText.match(/\d+/g);
+
+    if (numbers && numbers.length >= 3) {
+      event.preventDefault();
+      
+      document.getElementById('customThemeRgb1').value = Math.min(255, Number(numbers[0]));
+      document.getElementById('customThemeRgb2').value = Math.min(255, Number(numbers[1]));
+      document.getElementById('customThemeRgb3').value = Math.min(255, Number(numbers[2]));
+      
+      document.getElementById('customThemeRgb3').focus();
+    }
+  });
+});
 
 document.addEventListener('click', function(e) {
   const unloadedBtn = e.target.closest('.btn:not(.btn-loaded)');
