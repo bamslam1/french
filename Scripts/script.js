@@ -1560,15 +1560,29 @@ function toggleMute() {
   else startMusic(fx.music);
 }
 
+let errorTimer = null;
+let errorFlashTimer = null;
+
 function error(mes) {
-  document.getElementById('error').hidden = false;
-  document.getElementById('error').textContent = mes;
+  const el = document.getElementById('error');
   console.error(mes);
-  setTimeout(() => {
-    if (document.getElementById('error').textContent === mes) {
-  document.getElementById('error').hidden = true;
-    }
-  }, 3000);
+
+  clearTimeout(errorTimer);
+  clearTimeout(errorFlashTimer);
+
+  const show = () => {
+    el.textContent = mes;
+    el.hidden = false;
+    errorTimer = setTimeout(() => { el.hidden = true; }, 3000);
+  };
+
+  if (!el.hidden) {
+    // An error is already showing: hide it briefly so the repeat is noticeable
+    el.hidden = true;
+    errorFlashTimer = setTimeout(show, 150);
+  } else {
+    show();
+  }
 }
 
 let internalHash = null;
@@ -1603,9 +1617,9 @@ async function startGame(mode = currentMode) {
     const month = Number(serverCalendar[1]);
     const clock = getServerClock();
 
-    if (LIMITED_MODES.includes(mode)) {
-      allowed = (year < 2027 && month === 11);
-    }
+    // The month (1-12) each limited-time mode can be played in
+    const LIMITED_MONTHS = { remembrance: 11, thanksgiving: 11, gtaVi: 11, christmas: 12 };
+    allowed = (year < 2027 && month === LIMITED_MONTHS[mode]);
   }
   
   if (!allowed) {
