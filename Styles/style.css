@@ -57,7 +57,6 @@
   appearance: base-select;
 }
 
-/* the open list */
 .select::picker(select) {
   width: 14rem;
   height: auto;
@@ -124,22 +123,28 @@ p, h1, h2, span {
   mix-blend-mode: difference;
 }
 
-body.seasonal main, body.seasonal2 main, body.seasonal3 main {
-  max-width: 85%;
+body.remembrance main, body.thanksgiving main, body.gtaVi main, body.christmas main {
+  max-width: 65%;
   margin: 0 auto;
+  margin-top: 5rem;
+  margin-bottom: 10rem;
 }
 
-body.seasonal main {
+body.remembrance main {
   padding-top: clamp(32px, 10vw, 80px);
 }
 
-body.seasonal2 main {
+body.thanksgiving main {
   padding-top: clamp(32px, 6vw, 80px);
 }
 
-body.seasonal3 main {
+body.gtaVi main {
   padding-top: 30vh;
   padding-bottom: 20vh;
+}
+
+body.christmas main {
+  padding-top: clamp(32px, 6vw, 80px);
 }
 
 #mute {
@@ -204,24 +209,55 @@ body.seasonal3 main {
   filter: drop-shadow(0 1px 0 #ed2828);
 }
 
-input[type="text"] {
+input[type="text"], input[type="number"] {
   font: normal 14px verdana;
   padding: 7px;
-  width: 150px;
   border: 1px solid #ccc;
   border-radius: 5px;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-input[type="text"]:focus {
+input[type="text"] {
+  width: 150px;
+}
+
+input[type="text"]:focus, input[type="number"]:focus {
   z-index: 9999;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .listenControls {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+#customThemeRow {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75%;
+  z-index: 99999;
+}
+
+/*#customThemeRow label {
+  text-align: center;
+  width: 100%;
+}*/
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  width: 30%;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 #listenRateBig input[type="range"] {
@@ -342,6 +378,7 @@ input[type="range"]:active {
 
 .phrase {
   font-size: 2rem;
+  pointer-events: none;
 }
 
 .phrase, #hint {
@@ -372,7 +409,7 @@ input[type="range"]:active {
 }
 
 .allScore {
-  font: bold 16px, sans-serif;
+  font: bold 16px sans-serif;
   white-space: pre-line;
 }
 
@@ -396,7 +433,7 @@ main {
 }
 
 @media (max-height: 600px) {
-  body.seasonal main {
+  body.remembrance main {
     max-width: 90%;
     max-height: 50px;
     margin: 0 auto;
@@ -406,7 +443,7 @@ main {
     padding: calc(0px + 3vw);
   }
   
-  body.seasonal3 main {
+  body.gtaVi main {
   padding-top: 25vh;
   padding-bottom: 10vh;
   }
@@ -418,8 +455,11 @@ main {
   .btn, .theme-btn, #speech {
     padding: 10px 16px; margin: 4px 0;
   }
+  input[type="text"], input[type="number"] {
+    box-sizing: border-box; font-size: 16px; margin-bottom: 8px;
+  }
   input[type="text"] {
-    width: 100%; box-sizing: border-box; font-size: 16px; margin-bottom: 8px;
+    width: 100%;
   }
   .wrongGif, .rightGif {
     max-width: 80vw; height: auto;
@@ -467,31 +507,37 @@ main {
   .filler {
   padding: calc(0px + 15vw);
   }
-  body.seasonal #sOverlay {
+  body.remembrance #sOverlay {
     display: none;
   }
-  body.seasonal #sOverlay-v {
+  body.remembrance #sOverlay-v {
     display: block;
   }
-  body.seasonal2 #sOverlay2 {
+  body.thanksgiving #sOverlay2 {
     display: none;
   }
-  body.seasonal2 #sOverlay2-v {
+  body.thanksgiving #sOverlay2-v {
     display: block;
   }
-  body.seasonal3 #sOverlay3 {
+  body.gtaVi #sOverlay3 {
     display: none;
   }
-  body.seasonal3 #sOverlay3-v {
+  body.gtaVi #sOverlay3-v {
     display: block;
   }
-  body.seasonal3 main {
+  body.christmas #christmasOverlay {
+    display: none;
+  }
+  body.christmas #christmasOverlay-v {
+    display: block;
+  }
+  body.gtaVi main {
     max-width: 75%;
   }
-  body.seasonal2 main {
+  body.thanksgiving main, body.christmas main {
     max-width: 75%;
   }
-  body.seasonal main {
+  body.remembrance main {
     padding-top: calc(0px + 20vw);
   }
   .score, .reset-score, .reset-score2 {
@@ -522,10 +568,10 @@ main {
   #mute {
   position: static;
   }
-  body.seasonal #overlay {
+  body.remembrance #overlay {
     display: block;
   }
-  body.seasonal #overlay-v {
+  body.remembrance #overlay-v {
     display: none;
   }
 }
@@ -553,7 +599,7 @@ main {
   pointer-events: none;
 }
 
-.seasonalResult {
+.limitedResult {
   object-fit: contain;
   z-index: 9999;
 }
@@ -568,7 +614,7 @@ main {
   /*pointer-events: none;*/
 }
 
-.seasonalResult {
+.limitedResult {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -582,7 +628,7 @@ main {
   pointer-events: none;
 }
 
-.seasonal {
+body.remembrance, .limited {
   height: 95%;
 }
 
