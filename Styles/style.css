@@ -1,13 +1,20 @@
 :root {
   --bg-color: white;
+  --text-color: #fff;
+  --text-outline: #000;
   --show-light-btn: none;
   --show-dark-btn: inline-block;
   --hyperlink-color: #2424ff;
+  --text-outline-width: 0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg-color: black;
+    --text-color: #000;
+    --text-outline: #fff;
+    --text-color: #fff;
+    --text-outline: #000;
     --show-light-btn: inline-block;
     --show-dark-btn: none;
   }
@@ -15,6 +22,8 @@
 
 :root:has(#force-dark:checked) {
   --bg-color: black;
+  --text-color: #fff;
+  --text-outline: #000;
   --show-light-btn: inline-block;
   --show-dark-btn: none;
   --hyperlink-color: #006aff;
@@ -22,6 +31,8 @@
 
 :root:has(#force-light:checked) {
   --bg-color: white;
+  --text-color: #000;
+  --text-outline: #fff;
   --show-light-btn: none;
   --show-dark-btn: inline-block;
   --hyperlink-color: #0000ff;
@@ -110,6 +121,7 @@
 .select option {
   color: white;
   -webkit-text-stroke: 1px black;
+  paint-order: stroke fill;
 }
 
 body {
@@ -119,8 +131,21 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+body, p, h1, h2, span {
+  color: var(--text-color);
+}
+
 p, h1, h2, span {
-  mix-blend-mode: difference;
+  -webkit-text-stroke: var(--text-outline-width) var(--text-outline);
+  paint-order: stroke fill;
+  transition: -webkit-text-stroke 0.3s ease, color 0.3s ease;
+}
+
+.text-outline-bool {
+  position: fixed;
+  bottom: 20px;
+  right: 200px;
+  z-index: 9999;
 }
 
 body.remembrance main, body.thanksgiving main, body.gtaVi main, body.christmas main {
@@ -294,8 +319,6 @@ input[type="range"]:active {
   font: bold 20px verdana;
   pointer-events: none;
   z-index: 9999;
-  color: #ffffff;
-  mix-blend-mode: difference;
 }
 
 .wrongGif {
@@ -399,8 +422,6 @@ input[type="range"]:active {
 
 .ver {
   font: bold 12px monospace;
-  color: #ffffff;
-  mix-blend-mode: difference;
   position: sticky;
   transition: background-color 0.3s ease, color 0.3s ease;
   top: 0px;
@@ -662,3 +683,5 @@ body.remembrance, .limited {
   margin-right: 6px;
   cursor: pointer;
 }
+
+.loading { cursor: wait; }
