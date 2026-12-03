@@ -40,12 +40,13 @@ function updateServerCalendar() {
 async function getServerTime() {
   if (serverAnchor && anchorIsFresh(serverAnchor)) {
     updateServerCalendar();
-    return;
+    return
   }
+  document.documentElement.classList.add('loading');
 
-  const l = document.getElementById('error')
+  const l = document.getElementById('error');
   l.hidden = false;
-  l.textContent = 'Loading...'
+  l.textContent = 'Loading...';
   try {
     const response = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=America/Whitehorse');
 
@@ -63,6 +64,7 @@ async function getServerTime() {
     error("Unable to fetch date");
   }
   l.hidden = true;
+  document.documentElement.classList.remove('loading');
 }
 
 function getServerClock() {
@@ -1577,7 +1579,6 @@ function error(mes) {
   };
 
   if (!el.hidden) {
-    // An error is already showing: hide it briefly so the repeat is noticeable
     el.hidden = true;
     errorFlashTimer = setTimeout(show, 150);
   } else {
@@ -1617,7 +1618,6 @@ async function startGame(mode = currentMode) {
     const month = Number(serverCalendar[1]);
     const clock = getServerClock();
 
-    // The month (1-12) each limited-time mode can be played in
     const LIMITED_MONTHS = { remembrance: 11, thanksgiving: 11, gtaVi: 11, christmas: 12 };
     allowed = (year < 2027 && month === LIMITED_MONTHS[mode]);
   }
@@ -2021,7 +2021,7 @@ function setCustomTheme() {
   const rgb1 = document.getElementById('customThemeRgb1').value;
   const rgb2 = document.getElementById('customThemeRgb2').value;
   const rgb3 = document.getElementById('customThemeRgb3').value;
-  try {document.documentElement.style.setProperty('--bg-color', `rgb(${rgb1}, ${rgb2}, ${rgb3})`);} catch {};
+  applyTheme(`rgb(${Number(rgb1) || 0}, ${Number(rgb2) || 0}, ${Number(rgb3) || 0})`);
 };
 
 function cameFromProjects() {
@@ -2062,14 +2062,48 @@ if (cameFromProjects()) {
   document.getElementById('projects-btn-prev').parentElement.hidden = false;
 }
 
-addEventListener('click', btn => {
-  const thisV = btn.target.value;
-  const valid = btn.target.hasAttribute('data-valid');
-  if (valid) {
-    lastValid = btn;
-    if (thisV === 'none') {document.documentElement.style.removeProperty('--bg-color'); return}
-    try {document.documentElement.style.setProperty('--bg-color', thisV);} catch {};
-    }
+// Sets the page background and picks readable text for it.
+// Returns false (and changes nothing) if `color` isn't a valid CSS colour.
+function applyTheme(color) {
+  const probe = document.createElement('div');
+  probe.style.color = color;
+  document.body.appendChild(probe);
+  const m = getComputedStyle(probe).color.match(/\d+/g);
+  probe.remove();
+  if (!m) return false;
+
+  // WCAG relative luminance (this is brightness only, so it's the same for every type of colour blindness)
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const [r, g, b] = m.map(Number);
+  const bgL = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+
+  // Contrast ratio against white text and black text; use whichever is higher
+  const vsWhite = 1.05 / (bgL + 0.05);
+  const vsBlack = (bgL + 0.05) / 0.05;
+  const useBlack = vsBlack > vsWhite;
+  const best = Math.max(vsWhite, vsBlack);
+
+  const root = document.documentElement;
+  root.style.setProperty('--bg-color', color);
+  root.style.setProperty('--text-color', useBlack ? '#000000' : '#ffffff');
+  root.style.setProperty('--text-outline', useBlack ? '#ffffff' : '#000000');
+  // Outline only when even the best text colour is below WCAG AAA (7:1), i.e. mid-tones like grey
+  root.style.setProperty('--text-outline-width', best < 7 ? '0.08em' : '0');
+  return true;
+}
+
+function resetTheme() {
+  ['--bg-color', '--text-color', '--text-outline', '--text-outline-width'].forEach(p => document.documentElement.style.removeProperty(p));
+}
+
+let lastValid = null;
+addEventListener('click', e => {
+  const option = e.target.closest ? e.target.closest('option') : null;
+  if (!option || !option.hasAttribute('data-valid')) return;
+
+  lastValid = option;
+  if (option.value === 'none') resetTheme();
+  else applyTheme(option.value);
 });
 
 const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme'];
@@ -2143,3 +2177,4 @@ document.addEventListener('click', function(e) {
 }, true);
 
 document.getElementById('error').hidden = true;
+document.documentElement.classList.remove('loading');
