@@ -1,11 +1,15 @@
 :root {
   --bg-color: white;
-  --text-color: #fff;
-  --text-outline: #000;
+  --text-color: #000;
+  --text-outline: #fff;
   --show-light-btn: none;
   --show-dark-btn: inline-block;
   --hyperlink-color: #2424ff;
   --text-outline-width: 0;
+  --metro-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --green-base: #4CAF50;
+  --green-hover: #55b859;
+  --green-active: #3e8e41;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,7 +32,6 @@
   --show-dark-btn: none;
   --hyperlink-color: #006aff;
 }
-
 :root:has(#force-light:checked) {
   --bg-color: white;
   --text-color: #000;
@@ -37,6 +40,83 @@
   --show-dark-btn: inline-block;
   --hyperlink-color: #0000ff;
 }
+
+/* AI STARTS HERE */
+
+/* Energy Saver (settings checkbox, applied with the Apply button):
+   zero the tilt/flip variables instead of removing transform, so buttons that are
+   positioned with a transform (e.g. the mobile reset buttons) stay where they are. */
+html.energy-saver button,
+html.energy-saver .btn,
+html.energy-saver .theme-btn,
+html.energy-saver .btn-loaded,
+html.energy-saver .r-btn,
+html.energy-saver .r-btn-loaded {
+  --rx: 0deg !important;
+  --ry: 0deg !important;
+  --scale: 1 !important;
+  --glare: 0 !important;
+  transition: none !important;
+}
+
+html.energy-saver button::after,
+html.energy-saver .btn::after,
+html.energy-saver .theme-btn::after,
+html.energy-saver .btn-loaded::after,
+html.energy-saver .r-btn::after,
+html.energy-saver .r-btn-loaded::after {
+  display: none !important;
+}
+
+/* Screen transition: the clicked button flips and zooms into the next screen */
+.win8-stage {
+  position: fixed;
+  z-index: 100000;
+  perspective: 1400px;
+  pointer-events: auto;
+}
+
+.win8-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.win8-front,
+.win8-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.win8-front {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  padding: 7.5px 15px;
+}
+
+.win8-back {
+  transform: rotateY(180deg);
+}
+
+#fps-counter {
+  position: fixed;
+  top: 28px;
+  right: 10px;
+  font: bold 12px monospace;
+  padding: 3px 6px;
+  background-color: rgba(0, 0, 0, 0.75);
+  color: #4CAF50;
+  z-index: 99999;
+  pointer-events: none;
+}
+
+/* AI ENDS HERE */
 
 .theme-trigger {
   position: absolute;
@@ -60,7 +140,7 @@
   mix-blend-mode: normal;
   background-color: #4CAF50;
   color: white;
-  border-radius: 5px;
+  border-radius: 0;
 }
 
 .select,
@@ -76,7 +156,7 @@
   overflow-x: hidden;
   padding: 6px;
   border: 2px solid white;
-  border-radius: 8px;
+  border-radius: 0;
   background: #222;
 }
 
@@ -124,6 +204,10 @@
   paint-order: stroke fill;
 }
 
+input[type="text"] {
+  min-width: 20rem;
+}
+
 body {
   font: normal 16px verdana;
   color: white;
@@ -139,13 +223,6 @@ p, h1, h2, span {
   -webkit-text-stroke: var(--text-outline-width) var(--text-outline);
   paint-order: stroke fill;
   transition: -webkit-text-stroke 0.3s ease, color 0.3s ease;
-}
-
-.text-outline-bool {
-  position: fixed;
-  bottom: 20px;
-  right: 200px;
-  z-index: 9999;
 }
 
 body.remembrance main, body.thanksgiving main, body.gtaVi main, body.christmas main {
@@ -178,35 +255,84 @@ body.christmas main {
   height: fit-content;
 }
 
-.btn, .theme-btn {
+/* Stable Hit-Box Wrappers (Windows 8 Metro Engine) */
+.win8-hit-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.win8-hit-wrap.win8-fixed-wrap {
+  position: fixed;
+  z-index: 9999;
+}
+/* Universal Windows 8 Metro Button + Specular Sheen */
+button,
+.btn,
+.theme-btn,
+.btn-loaded,
+.r-btn,
+.r-btn-loaded {
+  --rx: 0deg;
+  --ry: 0deg;
+  --scale: 1;
+  --gx: 50%;
+  --gy: 50%;
+  --glare: 0;
+
+  position: relative;
+  overflow: hidden;
   font: bold 14px verdana;
   padding: 7.5px 15px;
-  background-color: #4CAF50;
+  background-color: var(--green-base);
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 0;
   max-width: 100%;
   white-space: normal;
-  transition: transform 0.1s;
+  user-select: none;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: perspective(220px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
+  box-shadow: inset 0 0 0 2px transparent;
+  transition:
+    transform 0.12s var(--metro-ease),
+    box-shadow 0.12s ease-out,
+    background-color 0.12s ease-out,
+    filter 0.12s ease-out;
+}
+
+/* Dynamic light reflection across tilted surface */
+button::after,
+.btn::after,
+.theme-btn::after,
+.btn-loaded::after,
+.r-btn::after,
+.r-btn-loaded::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    rgba(255, 255, 255, calc(0.28 * var(--glare))),
+    transparent 70%
+  );
+  transition: opacity 0.15s ease;
 }
 
 .btn, .r-btn {
-  transition: transform 0.1s;
   cursor: not-allowed;
   pointer-events: auto;
   filter: brightness(0.5);
-}
-
-.btn-loaded {
-  font: bold 14px verdana;
-  padding: 7.5px 15px;
-  background-color: #4CAF50;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  max-width: 100%;
-  white-space: normal;
-  transition: transform 0.1s;
+  margin-top: 5px;
+  margin-bottom: 5px;
 }
 
 .btn-loaded, .theme-btn, .r-btn-loaded {
@@ -214,69 +340,27 @@ body.christmas main {
   filter: none;
 }
 
-.btn-loaded:hover {
-  box-shadow: inset 0 0 0 2px #ccc;
-  z-index: 9999;
-}
-
-.btn-loaded:active {
-  box-shadow: inset 0 0 0 3px #ffffff;
-  z-index: 9999;
-}
-
+.win8-hit-wrap:hover .btn-loaded,
+.win8-hit-wrap:hover .theme-btn,
+.win8-hit-wrap:hover .r-btn-loaded,
+.btn-loaded:hover,
+.theme-btn:hover,
 .r-btn-loaded:hover {
-  filter: drop-shadow(2px 3px 0 #ed2828) brightness(1.1);
+  background-color: var(--green-hover);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
   z-index: 9999;
 }
 
+.win8-hit-wrap.is-pressed .btn-loaded,
+.win8-hit-wrap.is-pressed .theme-btn,
+.win8-hit-wrap.is-pressed .r-btn-loaded,
+.btn-loaded:active,
+.theme-btn:active,
 .r-btn-loaded:active {
-  transform: translate(2px, 2px);
-  filter: drop-shadow(0 1px 0 #ed2828);
-}
-
-input[type="text"], input[type="number"] {
-  font: normal 14px verdana;
-  padding: 7px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-input[type="text"] {
-  width: 150px;
-}
-
-input[type="text"]:focus, input[type="number"]:focus {
+  background-color: var(--green-active);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
   z-index: 9999;
 }
-
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.listenControls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#customThemeRow {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 75%;
-  z-index: 99999;
-}
-
-/*#customThemeRow label {
-  text-align: center;
-  width: 100%;
-}*/
-
 input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
@@ -301,7 +385,7 @@ input[type="number"] {
 }
 
 #listenRateSmall {
-    display: none;
+  display: none;
 }
 
 input[type="range"] {
@@ -353,7 +437,7 @@ input[type="range"]:active {
   background-color: #ed2828;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 0;
   z-index: 9999;
 }
 
@@ -363,9 +447,29 @@ input[type="range"]:active {
   background-color: #ed2828;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 0;
   position: fixed;
   z-index: 9999;
+}
+
+.win8-hit-wrap:hover .red,
+.win8-hit-wrap:hover .reset-score,
+.win8-hit-wrap:hover .reset-score2,
+.red:hover,
+.reset-score:hover,
+.reset-score2:hover {
+  background-color: #f53b3b;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+.win8-hit-wrap.is-pressed .red,
+.win8-hit-wrap.is-pressed .reset-score,
+.win8-hit-wrap.is-pressed .reset-score2,
+.red:active,
+.reset-score:active,
+.reset-score2:active {
+  background-color: #c91e1e;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
 .space {
@@ -378,10 +482,9 @@ input[type="range"]:active {
   background-color: #4CAF50;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 0;
   max-width: 100%;
   white-space: normal;
-  transition: transform 0.1s;
   bottom: 20px;
   right: 120px;
   width: 85px;
@@ -397,6 +500,15 @@ input[type="range"]:active {
   height: 35px;
   position: fixed;
   z-index: 9999;
+}
+
+#settings-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 220px;
+  z-index: 9999;
+  padding: 7.5px 15px;
+  display: auto;
 }
 
 .phrase {
@@ -453,6 +565,13 @@ main {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 760px) {
+  .filler {
+    margin-bottom: calc(0px + 15vw);
+    display: block;
+  }
+}
+
 @media (max-height: 600px) {
   body.remembrance main {
     max-width: 90%;
@@ -465,8 +584,8 @@ main {
   }
   
   body.gtaVi main {
-  padding-top: 25vh;
-  padding-bottom: 10vh;
+    padding-top: 25vh;
+    padding-bottom: 10vh;
   }
 }
 
@@ -502,12 +621,12 @@ main {
     left: 45px;
   }
   .theme-btn {
-  bottom: 1px;
-  right: 5px;
-  width: 40px;
-  height: 30px;
-  position: fixed;
-  z-index: 9999;
+    bottom: 1px;
+    right: 5px;
+    width: 40px;
+    height: 30px;
+    position: fixed;
+    z-index: 9999;
   }
   .select {
     bottom: 5px;
@@ -526,7 +645,7 @@ main {
     z-index: 9999;
   }
   .filler {
-  padding: calc(0px + 15vw);
+    padding: calc(0px + 15vw);
   }
   body.remembrance #sOverlay {
     display: none;
@@ -561,17 +680,16 @@ main {
   body.remembrance main {
     padding-top: calc(0px + 20vw);
   }
-  .score, .reset-score, .reset-score2 {
-  transform: translate(0px, -60px);
+  .score {
+    transform: translate(0px, -60px);
+  }
+  .reset-score, .reset-score2 {
+    transform: translate(0px, -60px) perspective(220px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
   }
   .reset-score:active, .reset-score2:active {
-  transform: translate(2px, -58px);
-  filter: drop-shadow(0 1px 0 #ed2828);
+    transform: translate(2px, -58px) perspective(220px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
+    filter: drop-shadow(0 1px 0 #ed2828);
   }
-}
-
-@media (max-width: 500px) {
-
 }
 
 @media (min-width: 601px) {
@@ -587,7 +705,7 @@ main {
     min-width: 0;
   }
   #mute {
-  position: static;
+    position: static;
   }
   body.remembrance #overlay {
     display: block;
@@ -632,7 +750,6 @@ main {
 
 .hidden {
   opacity: 0;
-  /*pointer-events: none;*/
 }
 
 .limitedResult {
@@ -682,6 +799,107 @@ body.remembrance, .limited {
   vertical-align: middle;
   margin-right: 6px;
   cursor: pointer;
+}
+
+input[type="text"], input[type="number"] {
+  font: normal 14px verdana;
+  padding: 7px;
+  border: 1px solid #ccc;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+input[type="text"] {
+  width: 150px;
+}
+
+input[type="text"]:focus, input[type="number"]:focus {
+  z-index: 9999;
+}
+
+/* AI FROM 818 UNTIL 871 */
+
+/* Remove default browser focus ring on buttons, links, and select */
+button:focus-visible,
+.btn:focus-visible,
+.theme-btn:focus-visible,
+.r-btn:focus-visible,
+a:focus-visible,
+a:focus-visible > button,
+.select:focus-visible {
+  outline: none;
+}
+
+/* Outer wrapper: handles position, scale, smooth glide, and drop-shadow */
+#focus-arrow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 100001;
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 2px #000000) drop-shadow(0 0 1px #000000);
+
+  transition:
+    transform 0.3s cubic-bezier(0.1, 0.9, 0.2, 1),
+    opacity 0.15s ease;
+}
+
+#focus-arrow.visible {
+  opacity: 1;
+}
+
+/* Inner shape: clipped into a triangle */
+#focus-arrow-shape {
+  width: 100%;
+  height: 100%;
+  background-color: #4CAF50;
+}
+
+/* Default: Sitting on the RIGHT side, pointing LEFT at the button */
+#focus-arrow.point-left #focus-arrow-shape {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+/* Flipped: Sitting on the LEFT side, pointing RIGHT at the button */
+#focus-arrow.point-right #focus-arrow-shape {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+html.energy-saver #focus-arrow {
+  transition: none !important;
+}
+
+html.text-outline {
+  --text-outline-width: 0px !important;
+}
+
+/* REST OF CODE IS NOT AI */
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  width: 30%;
+  text-align: center;
+  box-sizing: border-box;
+}
+#customThemeRow {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75%;
+  z-index: 99999;
 }
 
 .loading { cursor: wait; }
