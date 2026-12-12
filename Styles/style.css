@@ -204,8 +204,11 @@ html.energy-saver .r-btn-loaded::after {
   paint-order: stroke fill;
 }
 
+/* The text box has a fixed, sensible width instead of stretching across the row, so
+   whatever sits next to it (buttons, labels) can be centered. */
 input[type="text"] {
-  min-width: 20rem;
+  width: min(20rem, 100%);
+  display: inline-block;
 }
 
 body {
@@ -335,6 +338,10 @@ button::after,
   margin-bottom: 5px;
 }
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .btn-loaded, .theme-btn, .r-btn-loaded {
   cursor: pointer;
   filter: none;
@@ -369,12 +376,35 @@ input[type="number"] {
   box-sizing: border-box;
 }
 
+/* Remove flex from #result so results buttons stay on their own lines */
+#speech {
+  display: inline-flex !important;
+  vertical-align: middle !important;
+  width: auto !important;
+}
+
+#listenRateBig {
+  display: inline-flex;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  gap: 8px !important;
+  /* Fills the rest of the line next to the Listen button (~7.5rem) */
+  width: calc(100% - 7.5rem) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
 #listenRateBig input[type="range"] {
-  width: calc(100% - 5em);
-  max-width: 500px;
-  flex-shrink: 0;
-  padding: 7px;
-  box-sizing: border-box;
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+#listenRateBig .displayRate {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
 }
 
 #listenRateSmall input[type="range"] {
@@ -504,10 +534,11 @@ input[type="range"]:active {
 
 #settings-btn {
   position: fixed;
-  bottom: 20px;
+  bottom: 15px;
   right: 220px;
   z-index: 9999;
   padding: 7.5px 15px;
+  height: 50px;
   display: auto;
 }
 
@@ -598,11 +629,12 @@ main {
   input[type="text"], input[type="number"] {
     box-sizing: border-box; font-size: 16px; margin-bottom: 8px;
   }
-  input[type="text"] {
-    width: 100%;
-  }
   .wrongGif, .rightGif {
     max-width: 80vw; height: auto;
+  }
+  input[type="text"] {
+    width: 100%;
+    min-width: calc(10ch + 16px);
   }
   .score {
     top: auto;
@@ -627,6 +659,12 @@ main {
     height: 30px;
     position: fixed;
     z-index: 9999;
+  }
+  #settings-btn {
+    bottom: 1px;
+    right: 175px;
+    height: 50px;
+    padding: 7.5px 12px;
   }
   .select {
     bottom: 5px;
@@ -695,14 +733,18 @@ main {
 @media (min-width: 601px) {
   .answer-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: var(--answer-justify, flex-start);  /* set to center to center the row */
     gap: 8px;
   }
 
+  /* Fills the row; the buttons sit beside it. Never narrower than 10 letters
+     (10ch + padding + border), otherwise the buttons wrap to the next line. */
   .answer-row input[type="text"] {
-    flex: 1;
+    flex: 1 1 0;
     width: auto;
-    min-width: 0;
+    min-width: calc(10ch + 16px);
   }
   #mute {
     position: static;
@@ -807,10 +849,6 @@ input[type="text"], input[type="number"] {
   border: 1px solid #ccc;
   max-width: 100%;
   box-sizing: border-box;
-}
-
-input[type="text"] {
-  width: 150px;
 }
 
 input[type="text"]:focus, input[type="number"]:focus {
