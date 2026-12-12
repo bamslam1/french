@@ -1646,9 +1646,6 @@ async function startGame(mode = currentMode) {
   syncScore();
   if (blitzOn) score.losses = 0;
   updateScore();
-  document.querySelector('.remembranceOverlay').hidden = true;
-  document.querySelector('.thanksgivingOverlay').hidden = true;
-  document.querySelector('.gtaViOverlay').hidden = true;
   document.querySelector('.christmasOverlay').hidden = true;
 
   document.getElementById('timer-display').hidden = true;
@@ -1656,14 +1653,7 @@ async function startGame(mode = currentMode) {
   document.getElementById('hint-btn').hidden = blitzOn;
   document.querySelector('.reroll').hidden = blitzOn;
 
-  if (mode === 'remembrance') {
-    document.querySelector('.remembranceOverlay').hidden = false;
-  } else if (mode === 'thanksgiving') {
-    document.querySelector('.thanksgivingOverlay').hidden = false;
-  } else if (mode === 'gtaVi') {
-    try { document.querySelector('.gtaViOverlay').hidden = false; }
-    catch {}
-  } else if (mode === 'christmas') {
+  if (mode === 'christmas') {
     try { document.querySelector('.christmasOverlay').hidden = false; }
     catch {}
   } else {
@@ -1917,8 +1907,14 @@ function showAbtErrors() {
 let speechRate = load('speechRate', 0.9);
 
 function syncSpeechRate() {
+  if (speechRate === 1 || speechRate === 2) {
+    v = String((Math.round(speechRate * 10) / 10) + '.0')
+  } else {
+    v = Math.round(speechRate * 10) / 10;
+  }
+  console.log(speechRate);
   document.querySelectorAll('.speechRate').forEach(s => s.value = Math.round(speechRate * 10));
-  document.querySelectorAll('.displayRate').forEach(l => l.textContent = speechRate + 'x');
+  document.querySelectorAll('.displayRate').forEach(l => l.textContent = v + 'x');
 }
 
 document.querySelectorAll('.speechRate').forEach(slider => {
