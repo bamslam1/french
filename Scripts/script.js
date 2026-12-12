@@ -1058,6 +1058,10 @@ const FADE_MS = 500;
 const fadeTimers = new WeakMap();
 const playbackRequested = new WeakMap();
 
+let textOutline = load('text-outline', true) === true;
+let energySaver = load('energy-saver', false) === true;
+let showFps = load('fps-counter', false) === true;
+
 const gifBlobs = new Map();
 
 async function loadGif(gif) {
@@ -1453,6 +1457,8 @@ function showStartScreen() {
   document.getElementById('startScreen').hidden = false;
   document.getElementById('abtErrors').hidden = true;
   document.getElementById('bugs').hidden = true;
+  document.getElementById('settings').hidden = true;
+  document.getElementById('settings-btn').hidden = false;
 
   showScoreBool(false);
   checkLimited();
@@ -1539,7 +1545,8 @@ function checkLimited(mode) {
     const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
     const isGamemodeMenuButton = b.closest('#gamemode');
     const isBugReportButton = b.textContent.includes('Report a Bug');
-    b.classList.toggle('limited', !!active && !isResetButton && !isGamemodeMenuButton && !isBugReportButton);
+    const isSettingsButton = b.closest('#settings-btn');
+    b.classList.toggle('limited', !!active && !isResetButton && !isGamemodeMenuButton && !isBugReportButton && !isSettingsButton);
   });
 
   document.getElementById('mute').hidden = !active;
@@ -1586,9 +1593,14 @@ function error(mes) {
   }
 }
 
+let prevHash = 'start';
 let internalHash = null;
 function setHashQuietly(name) {
-  if (location.hash === '#' + name) return;
+  if (location.hash === '#' + name) {
+    return
+  } else {
+    prevHash = location.hash.slice(1);
+  }
   internalHash = name;
   location.hash = name;
 }
@@ -2000,7 +2012,6 @@ function customTheme() {
 
   document.getElementById('customThemeRow').hidden = false;
   document.getElementById('customThemeRgb1').focus();
-  prevHash = location.hash;
   setHashQuietly('theme');
   document.getElementById('customThemeOption').selected = true;
 
@@ -2010,11 +2021,16 @@ function customTheme() {
     document.removeEventListener('mousedown', closeOnOutsideClick);
     document.getElementById('customThemeRow').hidden = true;
     if (prevHash === '#theme') setHashQuietly('start');
-    else setHashQuietly(prevHash);
-    prevSelected.selected = true;
-  }
+      else setHashQuietly(prevHash);
+      prevSelected.selected = true;
+    }
 
   document.addEventListener('mousedown', closeOnOutsideClick);
+}
+
+function setPrevHash() {
+  setHashQuietly(prevHash);
+  routeFromHash();
 }
 
 function setCustomTheme() {
@@ -2062,39 +2078,524 @@ if (cameFromProjects()) {
   document.getElementById('projects-btn-prev').parentElement.hidden = false;
 }
 
-// Sets the page background and picks readable text for it.
-// Returns false (and changes nothing) if `color` isn't a valid CSS colour.
+let themeColor = null;
+
 function applyTheme(color) {
+  if (color) themeColor = color;
+  // No theme picked yet (page load, or Text Outline toggled): judge the background that is
+  // actually showing, so light/dark mode and the CSS defaults are respected.
+  const bg = themeColor || getComputedStyle(document.body).backgroundColor;
   const probe = document.createElement('div');
-  probe.style.color = color;
+  probe.style.color = bg;
   document.body.appendChild(probe);
   const m = getComputedStyle(probe).color.match(/\d+/g);
   probe.remove();
   if (!m) return false;
-
-  // WCAG relative luminance (this is brightness only, so it's the same for every type of colour blindness)
+  
   const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   const [r, g, b] = m.map(Number);
   const bgL = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 
-  // Contrast ratio against white text and black text; use whichever is higher
   const vsWhite = 1.05 / (bgL + 0.05);
   const vsBlack = (bgL + 0.05) / 0.05;
   const useBlack = vsBlack > vsWhite;
   const best = Math.max(vsWhite, vsBlack);
 
   const root = document.documentElement;
-  root.style.setProperty('--bg-color', color);
+  if (themeColor) root.style.setProperty('--bg-color', themeColor);
   root.style.setProperty('--text-color', useBlack ? '#000000' : '#ffffff');
   root.style.setProperty('--text-outline', useBlack ? '#ffffff' : '#000000');
-  // Outline only when even the best text colour is below WCAG AAA (7:1), i.e. mid-tones like grey
   root.style.setProperty('--text-outline-width', best < 7 ? '0.08em' : '0');
   return true;
 }
 
 function resetTheme() {
+  themeColor = null;
   ['--bg-color', '--text-color', '--text-outline', '--text-outline-width'].forEach(p => document.documentElement.style.removeProperty(p));
 }
+
+function showSettings() {
+  setHashQuietly('settings');
+  document.getElementById('settings').hidden = false;
+  document.getElementById('settings-btn').hidden = true;
+  document.getElementById('startScreen').hidden = true;
+  document.getElementById('gamemode').hidden = true;
+  document.getElementById('game').hidden = true;
+  document.getElementById('text-outline').checked = localStorage.getItem('text-outline') === 'true';
+  document.getElementById('energy-saver').checked = energySaver === true;
+  document.getElementById('fps-counter-checkbox').checked = localStorage.getItem('fps-counter') === 'true';
+}
+
+function setSettings() {
+  try {
+    if (!this.classList.contains('btn-loaded')) return;
+  } catch {}
+  document.getElementById('applied-message').textContent = 'Settings Applied!';
+  setTimeout(() => {
+    document.getElementById('applied-message').textContent = '';
+  }, 2000);
+  document.getElementById('apply-settings').classList.remove('btn-loaded');
+  document.getElementById('apply-settings-and-exit').classList.remove('btn-loaded');
+
+  // ITEMS TO SAVE //
+  localStorage.setItem('text-outline', document.getElementById('text-outline').checked);
+  textOutline = document.getElementById('text-outline').checked === true;
+  localStorage.setItem('energy-saver', document.getElementById('energy-saver').checked);
+  energySaver = document.getElementById('energy-saver').checked === true;
+  localStorage.setItem('fps-counter', document.getElementById('fps-counter-checkbox').checked);
+  showFps = document.getElementById('fps-counter-checkbox').checked === true;
+
+  applyTextOutline();
+  applyEnergySaver();
+  setShowFps(showFps);
+}
+
+function settingChanged() {
+  try {
+    document.getElementById('apply-settings').classList.add('btn-loaded');
+    document.getElementById('apply-settings-and-exit').classList.add('btn-loaded');
+  } catch {}
+}
+
+function clearData(btn) {
+  resetAllScore();
+  try {
+    btn.textContent = 'Cleared!';
+    setTimeout(() => btn.textContent = 'Clear All Site Data', 1500);
+  } catch {}
+}
+
+function isTextOutlineActive() {
+  return textOutline === false;
+}
+
+function applyTextOutline() {
+  document.documentElement.classList.toggle('text-outline', isTextOutlineActive());
+  if (isTextOutlineActive()) {
+    document.documentElement.style.setProperty('--text-outline-width', '0px');
+  } else {
+    applyTheme();
+  }
+}
+
+// AI CREATED THE FILE FROM LINE 2166 (TWO LINES AHEAD) UNTIL 2589 //
+
+const WIN8_TARGETS = 'button, .btn, .theme-btn, .r-btn';
+
+let win8Current = null;
+let win8Rect = null;
+let win8Pressed = false;
+let win8SwallowClick = false;
+
+function isEnergySaverActive() {
+  return energySaver === true;
+}
+
+function applyEnergySaver() {
+  document.documentElement.classList.toggle('energy-saver', isEnergySaverActive());
+  win8Reset();
+}
+
+const win8Allowed = () => !isEnergySaverActive();
+const win8Dimmed = b => b.disabled || b.matches('.btn:not(.btn-loaded), .r-btn:not(.r-btn-loaded)');
+const win8Target = e => (e.target instanceof Element ? e.target.closest(WIN8_TARGETS) : null);
+const win8Inside = e => !!win8Rect &&
+  e.clientX >= win8Rect.left && e.clientX <= win8Rect.right &&
+  e.clientY >= win8Rect.top && e.clientY <= win8Rect.bottom;
+
+function win8Reset() {
+  if (win8Current) {
+    ['--rx', '--ry', '--scale', '--gx', '--gy', '--glare'].forEach(p => win8Current.style.removeProperty(p));
+  }
+  win8Current = null;
+  win8Rect = null;
+  win8Pressed = false;
+}
+
+function win8Tilt(e) {
+  if (!win8Current) return;
+  if (!win8Allowed() || win8Dimmed(win8Current)) { win8Reset(); return; }
+  if (!win8Rect.width || !win8Rect.height) return;
+
+  const nx = Math.max(0, Math.min(1, (e.clientX - win8Rect.left) / win8Rect.width));
+  const ny = Math.max(0, Math.min(1, (e.clientY - win8Rect.top) / win8Rect.height));
+  const max = win8Pressed ? 26 : 14;
+  const s = win8Current.style;
+  s.setProperty('--rx', `${(-(ny * 2 - 1) * max).toFixed(2)}deg`);
+  s.setProperty('--ry', `${((nx * 2 - 1) * max).toFixed(2)}deg`);
+  s.setProperty('--scale', win8Pressed ? 0.94 : 1.02);
+  s.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
+  s.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+  s.setProperty('--glare', win8Pressed ? '1.3' : '1');
+}
+
+function win8Enter(e) {
+  const btn = win8Target(e);
+  if (btn === win8Current) return;
+  win8Reset();
+  if (!btn || !win8Allowed() || win8Dimmed(btn)) return;
+  win8Current = btn;
+  win8Rect = btn.getBoundingClientRect();
+}
+
+function win8Flip(btn) {
+  if (!btn || !win8Allowed() || win8Dimmed(btn) || btn.dataset.flipping === '1') return;
+  btn.dataset.flipping = '1';
+  const done = () => { delete btn.dataset.flipping; };
+  const anim = btn.animate([
+    { transform: 'rotateY(0deg) scale(1)' },
+    { transform: 'rotateY(180deg) scale(0.94)' },
+    { transform: 'rotateY(360deg) scale(1)' }
+  ], { duration: 520, easing: 'cubic-bezier(0.1, 0.9, 0.2, 1)', composite: 'add' });
+  anim.onfinish = done;
+  anim.oncancel = done;
+}
+
+document.addEventListener('pointerover', win8Enter);
+document.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' && !win8Pressed) return;
+  if (win8Current && !win8Pressed && !win8Inside(e)) win8Reset();
+  if (!win8Current) win8Enter(e);
+  win8Tilt(e);
+});
+document.addEventListener('pointerdown', e => {
+  win8Enter(e);
+  if (!win8Current) return;
+  win8Pressed = true;
+  try { win8Current.setPointerCapture(e.pointerId); } catch {}
+  win8Tilt(e);
+});
+document.addEventListener('pointerup', e => {
+  if (!win8Current) return;
+  if (!win8Inside(e)) {
+    win8SwallowClick = true;
+    setTimeout(() => { win8SwallowClick = false; }, 0);
+  }
+  win8Pressed = false;
+  if (e.pointerType === 'touch' || !win8Inside(e)) win8Reset(); else win8Tilt(e);
+});
+document.addEventListener('pointercancel', win8Reset);
+document.addEventListener('pointerout', e => {
+  if (win8Current && !win8Pressed && !win8Inside(e)) win8Reset();
+});
+window.addEventListener('blur', win8Reset);
+
+const WIN8_NAV = [
+  '#startScreen [data-page="game"]',
+  '#startScreen a[href^="#"] > button',
+  '#gamemode button:not(.r-btn)',
+  '#game .back',
+  '#game button[onclick^="custom"]',
+  '#custom .back',
+  '#custom button[onclick^="if (customPhrases"]',
+  '#result .back',
+  '#goAgain',
+  '#abtErrors a[href^="#"] > button',
+  '#bugs a[href^="#"] > button',
+  '#settings-btn',
+  '#settings button[onclick^="setPrevHash"]',
+  '#apply-settings-and-exit'
+].join(',');
+const WIN8_SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'settings'];
+const WIN8_EASE = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
+const WIN8_MS = 650;
+
+let win8Busy = false;
+let win8Bypass = false;
+
+async function win8Zoom(btn) {
+  win8Busy = true;
+  win8Reset();
+
+  const rect = btn.getBoundingClientRect();
+  const cs = getComputedStyle(btn);
+  const W = document.documentElement.clientWidth;
+  const H = window.innerHeight;
+
+  const stage = document.createElement('div');
+  stage.className = 'win8-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  stage.innerHTML = '<div class="win8-card"><div class="win8-front"></div><div class="win8-back"></div></div>';
+  const card = stage.firstChild;
+  const front = card.children[0];
+  const back = card.children[1];
+  front.textContent = btn.textContent.trim();
+  Object.assign(front.style, {
+    fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
+    color: cs.color, backgroundColor: cs.backgroundColor, boxShadow: cs.boxShadow
+  });
+  back.style.backgroundColor = cs.backgroundColor;  // the tile fills the screen in its own colour
+  Object.assign(stage.style, {
+    left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px'
+  });
+  document.body.appendChild(stage);
+  btn.style.visibility = 'hidden';
+
+  const opts = { duration: WIN8_MS, easing: WIN8_EASE, fill: 'forwards' };
+  const grow = stage.animate([
+    { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' },
+    { left: '0px', top: '0px', width: W + 'px', height: H + 'px' }
+  ], opts);
+  const turn = card.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], opts);
+
+  try {
+    await Promise.all([grow.finished, turn.finished]);
+
+    let changed = false;
+    let lastChange = 0;
+    const observer = new MutationObserver(() => { changed = true; lastChange = performance.now(); });
+    WIN8_SCREENS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    });
+
+    win8Bypass = true;
+    try { btn.click(); } finally { win8Bypass = false; }
+
+    const start = performance.now();
+    await new Promise(resolve => {
+      const tick = () => {
+        const now = performance.now();
+        const loading = document.documentElement.classList.contains('loading');
+        if (changed && now - lastChange > 150) return resolve();
+        if (!changed && !loading && now - start > 600) return resolve();
+        if (now - start > 4000) return resolve();
+        setTimeout(tick, 30);
+      };
+      tick();
+    });
+    observer.disconnect();
+  } catch {
+  } finally {
+    btn.style.visibility = '';
+    stage.style.pointerEvents = 'none';
+    win8Busy = false;
+    const fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+    fade.onfinish = fade.oncancel = () => stage.remove();
+  }
+}
+
+document.addEventListener('click', e => {
+  if (win8SwallowClick) {
+    win8SwallowClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  if (win8Bypass) return;
+  if (win8Busy) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  const btn = win8Target(e);
+  if (btn && win8Allowed() && !win8Dimmed(btn) && btn.matches(WIN8_NAV)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    win8Zoom(btn);
+    return;
+  }
+  win8Flip(btn);
+}, true);
+
+let setShowFps = () => {};
+
+function createFpsCounter() {
+  const badge = document.getElementById('fps-counter');
+  
+  let prevTime = performance.now();
+  let latestDelta = 0;
+  let minFps = Infinity;
+  let maxFps = 0;
+  let warmupFrames = 0;
+  let rafId = null;
+  let intervalId = null;
+
+  function measureFrame(now) {
+    if (!showFps) {
+      rafId = null;
+      return;
+    }
+
+    const delta = now - prevTime;
+    prevTime = now;
+
+    if (!document.hidden && delta > 0 && delta < 500) {
+      latestDelta = delta;
+      warmupFrames++;
+
+      if (warmupFrames > 3) {
+        const instantFps = Math.round(1000 / delta);
+        if (instantFps < minFps) minFps = instantFps;
+        if (instantFps > maxFps) maxFps = instantFps;
+      }
+
+    }
+
+    rafId = requestAnimationFrame(measureFrame);
+  }
+
+  function startFps() {
+    badge.hidden = false;
+    prevTime = performance.now();
+    warmupFrames = 0;
+
+    if (rafId === null) {
+      rafId = requestAnimationFrame(measureFrame);
+    }
+    if (intervalId === null) {
+      intervalId = setInterval(() => {
+        if (!showFps) return;
+        if (latestDelta > 0) {
+          const fps = Math.round(1000 / latestDelta);
+          const lowStr = minFps === Infinity ? '--' : minFps;
+          const highStr = maxFps === 0 ? '--' : maxFps;
+          badge.textContent = `FPS: ${fps} (${latestDelta.toFixed(1)}ms) | Low: ${lowStr} | High: ${highStr}`;
+          badge.style.color = fps <= 32 ? '#ff5252' : fps < 50 ? '#ffd740' : '#4CAF50';
+        }
+      }, 2);
+    }
+  }
+
+  function stopFps() {
+    badge.hidden = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (intervalId !== null) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+  }
+
+  setShowFps = (val) => {
+    showFps = Boolean(val);
+    if (showFps) startFps();
+    else stopFps();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && showFps) {
+      prevTime = performance.now();
+      warmupFrames = 0;
+    }
+  });
+
+  if (showFps) startFps();
+  else stopFps();
+}
+
+createFpsCounter();
+
+// SMOOTH TAB FOCUS ARROW //
+(function setupFocusArrow() {
+  const arrow = document.createElement('div');
+  arrow.id = 'focus-arrow';
+  arrow.className = 'point-left';
+  arrow.setAttribute('aria-hidden', 'true');
+
+  const shape = document.createElement('div');
+  shape.id = 'focus-arrow-shape';
+  arrow.appendChild(shape);
+
+  document.body.appendChild(arrow);
+
+
+  let activeTarget = null;
+  let rafId = null;
+
+      function updateArrowPosition() {
+    if (!activeTarget || !document.body.contains(activeTarget)) {
+      arrow.classList.remove('visible');
+      return;
+    }
+
+    const rect = activeTarget.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      arrow.classList.remove('visible');
+      return;
+    }
+
+    const wasHidden = !arrow.classList.contains('visible');
+
+    const gap = 6;        // Space between button and arrow
+    const arrowW = 11;    // Width of the triangle
+    const arrowH = 16;    // Height of the triangle
+    const viewportW = document.documentElement.clientWidth;
+
+    const overflowRight = (rect.right + gap + arrowW) > (viewportW - 4);
+    const y = rect.top + (rect.height / 2) - (arrowH / 2);
+    let x;
+
+    if (overflowRight) {
+      arrow.classList.remove('point-left');
+      arrow.classList.add('point-right');
+      x = Math.max(4, rect.left - gap - arrowW);
+    } else {
+      arrow.classList.remove('point-right');
+      arrow.classList.add('point-left');
+      x = rect.right + gap;
+    }
+
+    if (wasHidden && !document.documentElement.classList.contains('energy-saver')) {
+      // Jump to target position at 2.5x scale without gliding from (0,0)
+      arrow.style.transition = 'none';
+      arrow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(2.5)`;
+      arrow.classList.add('visible');
+
+      // Force reflow, then smoothly shrink to scale(1)
+      void arrow.offsetWidth;
+      arrow.style.transition = '';
+      arrow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
+    } else {
+      arrow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
+      arrow.classList.add('visible');
+    }
+  }
+
+    document.addEventListener('focusin', (e) => {
+    // Only show when navigated via keyboard (:focus-visible)
+    if (!e.target.matches(':focus-visible')) return;
+
+    // If it's an <a> wrapping a button, target the inner button; otherwise target buttons, links, or <select>
+    const target = e.target.querySelector('button') ||
+      (e.target.matches('a[href], button, .btn, .theme-btn, .r-btn, .select') ? e.target : null);
+
+    if (target) {
+      activeTarget = target;
+      updateArrowPosition();
+    } else {
+      activeTarget = null;
+      arrow.classList.remove('visible');
+    }
+  });
+
+  document.addEventListener('focusout', () => {
+    // Wait a tick to see if focus moved to another button or left completely
+    setTimeout(() => {
+      const focused = document.activeElement;
+      if (!focused || !focused.matches(':focus-visible')) {
+        activeTarget = null;
+        arrow.classList.remove('visible');
+      }
+    }, 0);
+  });
+
+  // Hide immediately if the user switches back to mouse/touch
+  document.addEventListener('pointerdown', () => {
+    activeTarget = null;
+    arrow.classList.remove('visible');
+  });
+
+  // Keep aligned on window resize or scroll
+  window.addEventListener('resize', updateArrowPosition, { passive: true });
+  window.addEventListener('scroll', updateArrowPosition, { passive: true });
+})();
+
+// REST OF CODE IS ME //
+
+// END OF CODE //
 
 let lastValid = null;
 addEventListener('click', e => {
@@ -2106,7 +2607,7 @@ addEventListener('click', e => {
   else applyTheme(option.value);
 });
 
-const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme'];
+const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme', 'settings'];
 
 const ROUTES = {
   bugs: showBugs,
@@ -2114,7 +2615,8 @@ const ROUTES = {
   start: showStartScreen,
   errors: showAbtErrors,
   game: startGame,
-  theme: customTheme
+  theme: customTheme,
+  settings: showSettings
 };
 
 function routeFromHash() {
@@ -2133,7 +2635,9 @@ routeFromHash();
 window.addEventListener('hashchange', routeFromHash);
 
 document.querySelectorAll('.btn, .theme-btn').forEach(element => {
-  element.classList.add('btn-loaded');
+  if (element.id !== 'apply-settings' && element.id !== 'apply-settings-and-exit') {
+    element.classList.add('btn-loaded');
+  }
 });
 document.querySelectorAll('.r-btn').forEach(element => {
   element.classList.add('r-btn-loaded');
@@ -2167,6 +2671,8 @@ document.querySelectorAll('.customTheme').forEach(() => {
   });
 });
 
+// END LOADING //
+
 document.addEventListener('click', function(e) {
   const unloadedBtn = e.target.closest('.btn:not(.btn-loaded)');
   
@@ -2175,6 +2681,9 @@ document.addEventListener('click', function(e) {
     e.stopImmediatePropagation();
   }
 }, true);
+
+applyEnergySaver();
+applyTextOutline();
 
 document.getElementById('error').hidden = true;
 document.documentElement.classList.remove('loading');
