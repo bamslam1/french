@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <title>FrançaisFlash</title>
-    <link rel="stylesheet" href="Styles/style.css?v=12.1.5">
+    <link rel="stylesheet" href="Styles/style.css?v=13.1.5">
     <link id="favicon" rel="icon" type="image/png" href="Images/November/favicon-thanksgiving.ico" size="any">
     <meta name="viewport" content="width=device-width, initial-scale=1">
   </head>
@@ -123,7 +123,7 @@
           placeholder="BLUE">
       </div>
 
-    <p class="ver">v13.1.4</p>
+    <p class="ver">v13.1.5</p>
     <!--<div class="scoreGroup transitionOut" onmouseenter="mouseIn = true; setTimeout(() => {}, 3000); if (mouseIn === true) {startFade(this, 2000);};" onmouseleave="mouseIn = false; this.classList.remove('hidden');">-->
       <p class="score">Loading...</p>
       <!--<div id="popup">
@@ -141,12 +141,6 @@
       
       <p id="error">Loading...</p>
       <main>
-        <img src="Images/November/remember-overlay.png" class="overlay remembranceOverlay" id="sOverlay" loading="lazy" hidden>
-        <img src="Images/November/remember-vertical.png" class="overlay remembranceOverlay-v" id="sOverlay-v" loading="lazy" hidden>
-        <img src="Images/November/thanksgiving-overlay.png" class="overlay thanksgivingOverlay" id="sOverlay2" loading="lazy" hidden>
-        <img src="Images/November/thanksgiving-vertical.png" class="overlay thanksgivingOverlay-v" id="sOverlay2-v" loading="lazy" hidden>
-        <img src="Images/November/gtaVi.png" class="overlay gtaViOverlay" id="sOverlay3" loading="lazy" hidden>
-        <img src="Images/November/gtaVi-vertical.png" class="overlay gtaViOverlay-v" id="sOverlay3-v" loading="lazy" hidden>
         <img src="Images/December/christmas-overlay.webp" class="overlay christmasOverlay" id="christmasOverlay" loading="lazy" hidden>
         <img src="Images/December/christmas-vertical.webp" class="overlay christmasOverlay-v" id="christmasOverlay-v" loading="lazy" hidden>
         <div id="startScreen" hidden>
@@ -159,7 +153,7 @@
           <button class="btn btn-loaded" id="urlCopy" onclick="copyLink();">Copy URL</button>
           <button class="btn" data-page="game" onclick="gamemode();">Start Game</button>
           <br><br>
-          <a href="https://github.com/bamslam1/french/discussions/12" target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users">Discussion Page</button></a>
+          <a href="https://github.com/bamslam1/french/discussions/13" target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users">Discussion Page</button></a>
           <a href="#errors"><button class="abtErrors btn">More About Errors</button></a>
           <a href="#bugs"><button class="btn">Known Bugs</button></a>
         </div>
@@ -178,10 +172,8 @@
           <button class="btn btn-loaded" onclick="if (customPhrases === allPhrases) {custom();} else if (customPhrases.length === 0) {console.log('Cannot Play With No Phrases'); custom();} else {startGame('custom');};">Custom</button>
           <br><br>
           <h2>Limited Time</h1>
-          <button class="btn btn-loaded" onclick="startGame('remembrance');" title="This gamemode will be removed on November 30th">🌹 Remembrance 🌹</button>
-          <button class="btn btn-loaded" onclick="startGame('thanksgiving');" title="This gamemode will be removed on November 30th">🦃 Thanksgiving 🦃</button>
-          <button class="btn btn-loaded" onclick="startGame('gtaVi')" title="This gamemode will be removed on November 30th">GTA VI</button>
           <button class="btn btn-loaded" onclick="startGame('christmas')" title="This gamemode will be removed on December 31st">🎄 Christmas 🎄</button>
+          <!--ADD NEW YEARS-->
           <br><br>
           <p class="allScore space"></p>
           <button class="red r-btn" onclick="resetAllScore();">Reset All Score</button>
@@ -202,15 +194,16 @@
           </div>
           <div class="listenControls">
             <button type="game" class="btn btn-loaded" id="speech" onclick="speak();">🔊 Listen</button>
-            <div id="listenRateBig">
+            <div id="listenRateBig" title="Change the speech rate">
+              <input type="range" class="speechRate" name="volume" min="1" max="20">
+              <label class="displayRate"></label>
+            </div>
+            <div id="listenRateSmall" title="Change the speech rate">
               <input type="range" class="speechRate" name="volume" min="1" max="20">
               <label class="displayRate"></label>
             </div>
           </div>
-          <div id="listenRateSmall">
-            <input type="range" class="speechRate" name="volume" min="1" max="20">
-            <label class="displayRate"></label>
-          </div>
+          
         </div>
 
         <div id="custom" hidden>
@@ -233,9 +226,19 @@
           <p class="result-message space"></p>
           <p class="correct-answer space"></p>
           <a id="defineLink" href="#" target="_blank" rel="noopener"><button id="defineBtn" class="btn btn-loaded">Define</button></a>
-          <button class="btn-loaded" id="speech" onclick="speak(prevFrench || current?.french);">🔊 Listen</button>
           <button class="btn" data-page="result" onclick="
           pickPhrase(); startGame();" id="goAgain">Play Again</button>
+          <div class="listenControls">
+            <button class="btn-loaded" id="speech" onclick="speak(prevFrench || current?.french);">🔊 Listen</button>
+            <div id="listenRateBig" title="Change the speech rate">
+              <input type="range" class="speechRate" name="volume" min="1" max="20">
+              <label class="displayRate"></label>
+            </div>
+            <div id="listenRateSmall" title="Change the speech rate">
+              <input type="range" class="speechRate" name="volume" min="1" max="20">
+              <label class="displayRate"></label>
+            </div>
+          </div>
         </div>
 
         <div id="abtErrors" hidden>
@@ -325,6 +328,6 @@
       </main>
     </div>
     <div class="filler"></div>
-    <script src="Scripts/script.js" defer></script>
+    <script src="Scripts/script.js?v=12.1.5" defer></script>
   </body>
 </html>
