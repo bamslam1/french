@@ -1,3 +1,24 @@
+(function cleanReloadParam() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('_reload')) {
+    url.searchParams.delete('_reload');
+    window.history.replaceState(null, '', url.toString());
+  }
+})();
+
+async function hardReload() {
+  if ('caches' in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(key => caches.delete(key)));
+    } catch {}
+  }
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('_reload', Date.now());
+  window.location.replace(url.toString());
+}
+
 let seconds = 0;
 
 let timerId = setInterval(() => {
@@ -35,6 +56,7 @@ function updateServerCalendar() {
     p(d.getUTCMinutes()),
     p(d.getUTCSeconds())
   ];
+  updateModeSchedules();
 }
 
 async function getServerTime() {
@@ -313,402 +335,6 @@ const hardPhrases = [
   { french: "Rien ne sert de courir, il faut partir à point", answers: ["slow and steady wins the race", "there's no use running, you have to leave on time", "there is no point in running, you have to leave in time", "it's no use running, you have to start on time"], hint: "Classic La Fontaine fable quote structure", definition: "https://google.com/search?q=what+does+Rien+ne+sert+de+courir%2C+il+faut+partir+%C3%A0+point+mean+in+French" },
   { french: "Ce n'est pas la peine d'insister", answers: ["there's no point in insisting", "there is no point in insisting", "it's not worth insisting", "it is not worth insisting", "there's no use insisting", "it's no use insisting"], hint: "Uses the noun peine for trouble", definition: "https://google.com/search?q=what+does+Ce+n%27est+pas+la+peine+d%27insister+mean+in+French" },
   { french: "Mieux vaut prévenir que guérir", answers: ["prevention is better than cure", "an ounce of prevention is worth a pound of cure", "it's better to prevent than to cure", "it is better to prevent than to cure", "better safe than sorry"], hint: "Comparative proverb contrasting caution and remedy", definition: "https://google.com/search?q=what+does+Mieux+vaut+pr%C3%A9venir+que+gu%C3%A9rir+mean+in+French" }
-];
-
-const remembrancePhrases = [
-  { french: "Jour du Souvenir", answers: ["remembrance day", "day of remembrance"], hint: "Commonwealth martial commemoration date", definition: "https://google.com/search?q=what+does+Jour+du+Souvenir+mean+in+French" },
-  { french: "N'oublions jamais", answers: ["lest we forget", "we will never forget", "never forget"], hint: "First-person plural negative imperative cohort", definition: "https://google.com/search?q=what+does+N%27oublions+jamais+mean+in+French" },
-  { french: "Le coquelicot", answers: ["the poppy", "poppy"], hint: "Papaver rhoeas floral emblem", definition: "https://google.com/search?q=what+does+Le+coquelicot+mean+in+French" },
-  { french: "En mémoire de nos héros", answers: ["in memory of our heroes", "to the memory of our heroes"], hint: "Prepositional dedication phrase", definition: "https://google.com/search?q=what+does+En+m%C3%A9moire+de+nos+h%C3%A9ros+mean+in+French" },
-  { french: "Leur souvenir demeurera", answers: ["their memory shall endure", "their memory will live on"], hint: "Future tense intransitive verb of persistence", definition: "https://google.com/search?q=what+does+Leur+souvenir+demeurera+mean+in+French" },
-  { french: "Paix aux combattants", answers: ["peace to the combatants", "peace to the soldiers"], hint: "Benefactive prepositional dedication", definition: "https://google.com/search?q=what+does+Paix+aux+combattants+mean+in+French" },
-  { french: "Aux morts de la guerre", answers: ["to the war dead", "fallen soldiers"], hint: "Plural substantive noun referencing conflict casualties", definition: "https://google.com/search?q=what+does+Aux+morts+de+la+guerre+mean+in+French" },
-  { french: "Le sacrifice suprême", answers: ["the ultimate sacrifice", "supreme sacrifice"], hint: "Post-positive adjectival superlative phrase", definition: "https://google.com/search?q=what+does+Le+sacrifice+supr%C3%AAme+mean+in+French" },
-  { french: "Honneur aux courageux", answers: ["honour to the brave", "honor to the brave"], hint: "Substantive adjective representing brave class", definition: "https://google.com/search?q=what+does+Honneur+aux+courageux+mean+in+French" },
-  { french: "Le soldat inconnu", answers: ["the unknown soldier", "unknown soldier"], hint: "Anonymous military internment subject", definition: "https://google.com/search?q=what+does+Le+soldat+inconnu+mean+in+French" },
-  { french: "Le champ de bataille", answers: ["the battlefield", "battlefield"], hint: "Agricultural root word repurposed for combat", definition: "https://google.com/search?q=what+does+Le+champ+de+bataille+mean+in+French" },
-  { french: "La tombe du soldat inconnu", answers: ["tomb of the unknown soldier"], hint: "Architectural sepulcher landmark", definition: "https://google.com/search?q=what+does+La+tombe+du+soldat+inconnu+mean+in+French" },
-  { french: "Garder le souvenir", answers: ["keep the memory", "keep the memory alive"], hint: "Infinitive preservation idiom", definition: "https://google.com/search?q=what+does+Garder+le+souvenir+mean+in+French" },
-  { french: "Le champ d'honneur", answers: ["field of honour", "field of honor"], hint: "Honorific geographic designation", definition: "https://google.com/search?q=what+does+Le+champ+d%27honneur+mean+in+French" },
-  { french: "Service commémoratif", answers: ["memorial service"], hint: "Ritual gathering eliding article", definition: "https://google.com/search?q=what+does+Service+comm%C3%A9moratif+mean+in+French" },
-  { french: "La minute de silence", answers: ["the minute of silence", "minute of silence"], hint: "Sixty-second temporal quiet duration", definition: "https://google.com/search?q=what+does+La+minute+de+silence+mean+in+French" },
-  { french: "Guerres et conflits", answers: ["wars and conflicts"], hint: "Coordinated plural hostile nouns", definition: "https://google.com/search?q=what+does+Guerres+et+conflits+mean+in+French" },
-  { french: "S'en souvenir", answers: ["to remember it", "remembering"], hint: "Pronominal verb retaining partitive en", definition: "https://google.com/search?q=what+does+S%27en+souvenir+mean+in+French" },
-  { french: "La flamme éternelle", answers: ["the eternal flame", "eternal flame"], hint: "Perpetual combustion monument feature", definition: "https://google.com/search?q=what+does+La+flamme+%C3%A9ternelle+mean+in+French" },
-  { french: "Une couronne de coquelicots", answers: ["a wreath of poppies", "poppy wreath"], hint: "Circular floral arrangement", definition: "https://google.com/search?q=what+does+Une+couronne+de+coquelicots+mean+in+French" },
-  { french: "Les anciens combattants", answers: ["the veterans", "veterans"], hint: "Substantive plural adjective for aged fighters", definition: "https://google.com/search?q=what+does+Les+anciens+combattants+mean+in+French" },
-  { french: "Au champ d'honneur", answers: ["on the field of honour", "on the field of honor"], hint: "Locative prepositional contraction au", definition: "https://google.com/search?q=what+does+Au+champ+d%27honneur+mean+in+French" },
-  { french: "Le devoir de mémoire", answers: ["duty of remembrance"], hint: "Ethical obligation compound noun", definition: "https://google.com/search?q=what+does+Le+devoir+de+m%C3%A9moire+mean+in+French" },
-  { french: "Le repos éternel", answers: ["eternal rest"], hint: "Euphemism for death post-position", definition: "https://google.com/search?q=what+does+Le+repos+%C3%A9ternel+mean+in+French" },
-  { french: "Leur nom vit à jamais", answers: ["their name lives forever", "their name lives on"], hint: "Adverbial phrase meaning for all time", definition: "https://google.com/search?q=what+does+Leur+nom+vit+%C3%A0+jamais+mean+in+French" },
-  { french: "Héros de guerre", answers: ["war heroes"], hint: "Compound title lacking article", definition: "https://google.com/search?q=what+does+H%C3%A9ros+de+guerre+mean+in+French" },
-  { french: "Paix et liberté", answers: ["peace and freedom"], hint: "Asyndetic pairing of abstract nouns", definition: "https://google.com/search?q=what+does+Paix+et+libert%C3%A9+mean+in+French" },
-  { french: "La liberté a un prix", answers: ["freedom has a price"], hint: "Possessive verb valuation assertion", definition: "https://google.com/search?q=what+does+La+libert%C3%A9+a+un+prix+mean+in+French" },
-  { french: "Défense de la patrie", answers: ["defence of the homeland", "defense of the homeland"], hint: "Legal prohibition style noun phrase", definition: "https://google.com/search?q=what+does+D%C3%A9fense+de+la+patrie+mean+in+French" },
-  { french: "Les forces armées", answers: ["the armed forces", "armed forces"], hint: "Feminine plural military branch noun", definition: "https://google.com/search?q=what+does+Les+forces+arm%C3%A9es+mean+in+French" },
-  { french: "Le service militaire", answers: ["military service"], hint: "Conscripted institutional duty", definition: "https://google.com/search?q=what+does+Le+service+militaire+mean+in+French" },
-  { french: "Mort pour la patrie", answers: ["died for the country", "died for one's country"], hint: "Past participle citation formula", definition: "https://google.com/search?q=what+does+Mort+pour+la+patrie+mean+in+French" },
-  { french: "La bravoure au combat", answers: ["bravery in combat", "combat bravery"], hint: "Abstract noun of valor", definition: "https://google.com/search?q=what+does+La+bravoure+au+combat+mean+in+French" },
-  { french: "Un acte de courage", answers: ["an act of courage"], hint: "Singular countable heroic event", definition: "https://google.com/search?q=what+does+Un+acte+de+courage+mean+in+French" },
-  { french: "Le sacrifice de soi", answers: ["self-sacrifice"], hint: "Reflexive tonic pronoun suffix structure", definition: "https://google.com/search?q=what+does+Le+sacrifice+de+soi+mean+in+French" },
-  { french: "La médaille du courage", answers: ["medal of bravery"], hint: "Phaleristic award noun", definition: "https://google.com/search?q=what+does+La+m%C3%A9daille+du+courage+mean+in+French" },
-  { french: "Porter le coquelicot", answers: ["wearing the poppy", "to wear the poppy"], hint: "Remembrance Day tradition", definition: "https://google.com/search?q=what+does+Porter+le+coquelicot+mean+in+French" },
-  { french: "Le monument aux morts", answers: ["the war memorial", "war memorial", "cenotaph"], hint: "Architectural public sculpture", definition: "https://google.com/search?q=what+does+Le+monument+aux+morts+mean+in+French" },
-  { french: "La fin de la guerre", answers: ["the end of the war"], hint: "Termination point noun phrase", definition: "https://google.com/search?q=what+does+La+fin+de+la+guerre+mean+in+French" },
-  { french: "L'armistice de 1918", answers: ["the 1918 armistice", "armistice of 1918"], hint: "Historical numerical year marker", definition: "https://google.com/search?q=what+does+L%27armistice+de+1918+mean+in+French" },
-  { french: "Le onzième jour du onzième mois", answers: ["the eleventh day of the eleventh month"], hint: "Ordinal number repetitive sequence", definition: "https://google.com/search?q=what+does+Le+onzi%C3%A8me+jour+du+onzi%C3%A8me+mois+mean+in+French" },
-  { french: "Onze heures du matin", answers: ["eleven in the morning", "eleven o'clock in the morning"], hint: "Exact diurnal hour reference", definition: "https://google.com/search?q=what+does+Onze+heures+du+matin+mean+in+French" },
-  { french: "Les tombes militaires", answers: ["military graves", "war graves"], hint: "Plural sepulchral noun phrase", definition: "https://google.com/search?q=what+does+Les+tombes+militaires+mean+in+French" },
-  { french: "Le cimetière militaire", answers: ["the military cemetery", "military cemetery"], hint: "Hallowed burial ground noun", definition: "https://google.com/search?q=what+does+Le+cimeti%C3%A8re+militaire+mean+in+French" },
-  { french: "Garder la foi", answers: ["keep the faith"], hint: "Infinitive maintenance of belief", definition: "https://google.com/search?q=what+does+Garder+la+foi+mean+in+French" },
-  { french: "La paix mondiale", answers: ["world peace"], hint: "Global adjectival modifier phrase", definition: "https://google.com/search?q=what+does+La+paix+mondiale+mean+in+French" },
-  { french: "Plus jamais ça", answers: ["never again", "no more war"], hint: "Demonstrative adverbial negative cry", definition: "https://google.com/search?q=what+does+Plus+jamais+%C3%A7a+mean+in+French" },
-  { french: "Se souvenir des sacrifices", answers: ["remembering the sacrifices", "remembering sacrifices"], hint: "Reflexive infinitive plural objects", definition: "https://google.com/search?q=what+does+Se+souvenir+des+sacrifices+mean+in+French" },
-  { french: "La patrie reconnaissante", answers: ["the grateful homeland"], hint: "Feminine post-positive adjectival agreement", definition: "https://google.com/search?q=what+does+La+patrie+reconnaissante+mean+in+French" },
-  { french: "Le courage face au danger", answers: ["courage in the face of danger"], hint: "Prepositional idiom of confrontation", definition: "https://google.com/search?q=what+does+Le+courage+face+au+danger+mean+in+French" },
-  { french: "Les braves de la nation", answers: ["the nation's braves"], hint: "Genitive national attribution", definition: "https://google.com/search?q=what+does+Les+braves+de+la+nation+mean+in+French" },
-  { french: "Le pavillon national", answers: ["the national flag"], hint: "Vexillological noun phrase", definition: "https://google.com/search?q=what+does+Le+pavillon+national+mean+in+French" },
-  { french: "Mettre en berne le drapeau", answers: ["to lower the flag to half-mast", "half-mast flag"], hint: "Infinitive protocol verb phrase", definition: "https://google.com/search?q=what+does+Mettre+en+berne+le+drapeau+mean+in+French" },
-  { french: "Un hommage solennel", answers: ["a solemn tribute"], hint: "Ceremonial expression of respect", definition: "https://google.com/search?q=what+does+Un+hommage+solennel+mean+in+French" },
-  { french: "Rendre hommage", answers: ["to pay tribute", "pay homage", "pay tribute"], hint: "Collocative verb for honoring", definition: "https://google.com/search?q=what+does+Rendre+hommage+mean+in+French" },
-  { french: "La douleur des familles", answers: ["the families' grief", "families' sorrow"], hint: "Plural genitive emotional noun", definition: "https://google.com/search?q=what+does+La+douleur+des+familles+mean+in+French" },
-  { french: "La cicatrice de la guerre", answers: ["the scar of war"], hint: "Metaphorical somatic noun phrase", definition: "https://google.com/search?q=what+does+La+cicatrice+de+la+guerre+mean+in+French" },
-  { french: "Bâtir la paix", answers: ["building peace"], hint: "Architectural metaphor infinitive", definition: "https://google.com/search?q=what+does+B%C3%A2tir+la+paix+mean+in+French" },
-  { french: "La réconciliation", answers: ["reconciliation"], hint: "Societal healing noun", definition: "https://google.com/search?q=what+does+La+r%C3%A9conciliation+mean+in+French" },
-  { french: "Fraternité entre les peuples", answers: ["brotherhood among peoples"], hint: "Revolutionary triad component eliding article", definition: "https://google.com/search?q=what+does+Fraternit%C3%A9+entre+les+peuples+mean+in+French" },
-  { french: "La résilience", answers: ["resilience"], hint: "Psychological hardiness noun", definition: "https://google.com/search?q=what+does+La+r%C3%A9silience+mean+in+French" },
-  { french: "Les épreuves de la guerre", answers: ["the hardships of war"], hint: "Trials and tribulations plural", definition: "https://google.com/search?q=what+does+Les+%C3%A9preuves+de+la+guerre+mean+in+French" },
-  { french: "La dureté des combats", answers: ["the harshness of combat", "intensity of the fighting"], hint: "Noun of severity and rigor", definition: "https://google.com/search?q=what+does+La+duret%C3%A9+des+combats+mean+in+French" },
-  { french: "Le front de l'ouest", answers: ["the western front"], hint: "Geographic military theater", definition: "https://google.com/search?q=what+does+Le+front+de+l%27ouest+mean+in+French" },
-  { french: "Les tranchées", answers: ["the trenches", "trenches"], hint: "Geomorphic defensive earthworks", definition: "https://google.com/search?q=what+does+Les+tranch%C3%A9es+mean+in+French" },
-  { french: "La boue des tranchées", answers: ["the mud of the trenches"], hint: "Saturated soil genitive phrase", definition: "https://google.com/search?q=what+does+La+boue+des+tranch%C3%A9es+mean+in+French" },
-  { french: "Le gaz moutarde", answers: ["mustard gas"], hint: "Chemical vesicant weapon name", definition: "https://google.com/search?q=what+does+Le+gaz+moutarde+mean+in+French" },
-  { french: "L'appel du devoir", answers: ["the call of duty"], hint: "Moral summons genitive construct", definition: "https://google.com/search?q=what+does+L%27appel+du+devoir+mean+in+French" },
-  { french: "Partir au front", answers: ["going to the front", "leaving for the front"], hint: "Infinitive departure idiom", definition: "https://google.com/search?q=what+does+Partir+au+front+mean+in+French" },
-  { french: "Dire adieu", answers: ["saying goodbye"], hint: "Ultimate linguistic parting formula", definition: "https://google.com/search?q=what+does+Dire+adieu+mean+in+French" },
-  { french: "La lettre du front", answers: ["the letter from the front"], hint: "Epistolary wartime communication", definition: "https://google.com/search?q=what+does+La+lettre+du+front+mean+in+French" },
-  { french: "Le retour des soldats", answers: ["the return of the soldiers"], hint: "Homecoming substantive noun", definition: "https://google.com/search?q=what+does+Le+retour+des+soldats+mean+in+French" },
-  { french: "L'attente anxieuse", answers: ["anxious waiting"], hint: "Feminine adjectival noun pairing", definition: "https://google.com/search?q=what+does+L%27attente+anxieuse+mean+in+French" },
-  { french: "Le deuil national", answers: ["national mourning"], hint: "State-level grief designation", definition: "https://google.com/search?q=what+does+Le+deuil+national+mean+in+French" },
-  { french: "Inscrire dans l'histoire", answers: ["to write in history", "make history"], hint: "Archival engraving metaphor", definition: "https://google.com/search?q=what+does+Inscrire+dans+l%27histoire+mean+in+French" },
-  { french: "L'histoire retiendra", answers: ["history will remember"], hint: "Future prophetic verb form", definition: "https://google.com/search?q=what+does+L%27histoire+retiendra+mean+in+French" },
-  { french: "Le flambeau de la mémoire", answers: ["the torch of memory"], hint: "Olympic relay metaphor object", definition: "https://google.com/search?q=what+does+Le+flambeau+de+la+m%C3%A9moire+mean+in+French" },
-  { french: "Transmettre le flambeau", answers: ["passing the torch"], hint: "Infinitive generational handoff", definition: "https://google.com/search?q=what+does+Transmettre+le+flambeau+mean+in+French" },
-  { french: "Les jeunes générations", answers: ["the younger generations", "future generations"], hint: "Comparative plural age demographic", definition: "https://google.com/search?q=what+does+Les+jeunes+g%C3%A9n%C3%A9rations+mean+in+French" },
-  { french: "Ne jamais faillir", answers: ["never fail", "never falter"], hint: "Negative adverbial infinitive stance", definition: "https://google.com/search?q=what+does+Ne+jamais+faillir+mean+in+French" },
-  { french: "Debout pour la patrie", answers: ["standing for the homeland"], hint: "Postural adverbial stance phrase", definition: "https://google.com/search?q=what+does+Debout+pour+la+patrie+mean+in+French" },
-  { french: "La force de l'esprit", answers: ["the strength of the spirit"], hint: "Mental power genitive noun", definition: "https://google.com/search?q=what+does+La+force+de+l%27esprit+mean+in+French" },
-  { french: "Le cœur lourd", answers: ["heavy heart"], hint: "Somatic emotional burden phrase", definition: "https://google.com/search?q=what+does+Le+c%C5%93ur+lourd+mean+in+French" },
-  { french: "Une larme versée", answers: ["a shed tear", "a tear shed"], hint: "Participial lacrimal noun phrase", definition: "https://google.com/search?q=what+does+Une+larme+vers%C3%A9e+mean+in+French" },
-  { french: "Le silence respectueux", answers: ["respectful silence"], hint: "Reverent quietude description", definition: "https://google.com/search?q=what+does+Le+silence+respectueux+mean+in+French" },
-  { french: "La dignité dans la mort", answers: ["dignity in death"], hint: "Prepositional terminal state phrase", definition: "https://google.com/search?q=what+does+La+dignit%C3%A9+dans+la+mort+mean+in+French" },
-  { french: "La liberté retrouvée", answers: ["freedom regained", "recovered freedom"], hint: "Post-positive recovered status", definition: "https://google.com/search?q=what+does+La+libert%C3%A9+retrouv%C3%A9e+mean+in+French" },
-  { french: "Retrouver la liberté", answers: ["to regain freedom"], hint: "Infinitive recovery action", definition: "https://google.com/search?q=what+does+Retrouver+la+libert%C3%A9+mean+in+French" },
-  { french: "L'espoir d'un monde meilleur", answers: ["the hope for a better world"], hint: "Comparative utopian noun phrase", definition: "https://google.com/search?q=what+does+L%27espoir+d%27un+monde+meilleur+mean+in+French" },
-  { french: "La fin des hostilités", answers: ["the end of hostilities"], hint: "Formal cessation noun phrase", definition: "https://google.com/search?q=what+does+La+fin+des+hostilit%C3%A9s+mean+in+French" },
-  { french: "La signature de la paix", answers: ["the signing of the peace"], hint: "Diplomatic ratification act", definition: "https://google.com/search?q=what+does+La+signature+de+la+paix+mean+in+French" },
-  { french: "Le traité de paix", answers: ["the peace treaty", "peace treaty"], hint: "Bilateral legal document", definition: "https://google.com/search?q=what+does+Le+trait%C3%A9+de+paix+mean+in+French" },
-  { french: "La reconstruction", answers: ["rebuilding", "reconstruction"], hint: "Post-conflict restoration noun", definition: "https://google.com/search?q=what+does+La+reconstruction+mean+in+French" },
-  { french: "Regarder vers l'avenir", answers: ["looking toward the future"], hint: "Directional directional infinitive gaze", definition: "https://google.com/search?q=what+does+Regarder+vers+l%27avenir+mean+in+French" },
-  { french: "Honorer leur mémoire", answers: ["to honour their memory", "honor their memory"], hint: "Transitive verb of respect", definition: "https://google.com/search?q=what+does+Honorer+leur+m%C3%A9moire+mean+in+French" },
-  { french: "Le devoir patriotique", answers: ["patriotic duty"], hint: "Civic obligation modifier", definition: "https://google.com/search?q=what+does+Le+devoir+patriotique+mean+in+French" },
-  { french: "L'amour du pays", answers: ["love of the country", "patriotism"], hint: "Affective territorial noun phrase", definition: "https://google.com/search?q=what+does+L%27amour+du+pays+mean+in+French" },
-  { french: "La nation unie", answers: ["the united nation", "united nation"], hint: "Feminine collective entity agreement", definition: "https://google.com/search?q=what+does+La+nation+unie+mean+in+French" },
-  { french: "Vivre en paix", answers: ["living in peace", "to live in peace"], hint: "Infinitive peaceful state", definition: "https://google.com/search?q=what+does+Vivre+en+paix+mean+in+French" },
-  { french: "Le souvenir éternel", answers: ["eternal remembrance", "eternal memory"], hint: "Ageless mental retention phrase", definition: "https://google.com/search?q=what+does+Le+souvenir+%C3%A9ternel+mean+in+French" }
-];
-
-const thanksgivingPhrases = [
-  { french: "Joyeuse Action de grâce", answers: ["happy thanksgiving"], hint: "Canadian-French phrasing of harvest holiday", definition: "https://google.com/search?q=what+does+Joyeuse+Action+de+gr%C3%A2ce+mean+in+French" },
-  { french: "La dinde de Thanksgiving", answers: ["thanksgiving turkey", "the thanksgiving turkey"], hint: "Avian main course hybrid loanword", definition: "https://google.com/search?q=what+does+La+dinde+de+Thanksgiving+mean+in+French" },
-  { french: "La tarte à la citrouille", answers: ["pumpkin pie", "the pumpkin pie"], hint: "Cucurbit pastry designation", definition: "https://google.com/search?q=what+does+La+tarte+%C3%A0+la+citrouille+mean+in+French" },
-  { french: "Exprimons notre gratitude", answers: ["let us express our gratitude", "expressing our gratitude"], hint: "First-person plural imperative subjunctive root", definition: "https://google.com/search?q=what+does+Exprimons+notre+gratitude+mean+in+French" },
-  { french: "Le dîner de famille", answers: ["family dinner", "the family dinner"], hint: "Kinship evening meal", definition: "https://google.com/search?q=what+does+Le+d%C3%AEner+de+famille+mean+in+French" },
-  { french: "Rendons grâce", answers: ["let us give thanks", "give thanks"], hint: "Shortened liturgical imperative expression", definition: "https://google.com/search?q=what+does+Rendons+gr%C3%A2ce+mean+in+French" },
-  { french: "La corne d'abondance", answers: ["the cornucopia", "cornucopia", "horn of plenty"], hint: "Zoological horn metaphor object", definition: "https://google.com/search?q=what+does+La+corne+d%27abondance+mean+in+French" },
-  { french: "Le repas de fête", answers: ["the festive meal", "holiday feast", "feast"], hint: "Celebratory nourishment noun", definition: "https://google.com/search?q=what+does+Le+repas+de+f%C3%AAte+mean+in+French" },
-  { french: "La farce de la dinde", answers: ["the turkey stuffing", "stuffing", "dressing"], hint: "Cavity-filling culinary mixture", definition: "https://google.com/search?q=what+does+La+farce+de+la+dinde+mean+in+French" },
-  { french: "La sauce aux canneberges", answers: ["cranberry sauce", "the cranberry sauce"], hint: "Vaccinium macrocarpon fruit condiment", definition: "https://google.com/search?q=what+does+La+sauce+aux+canneberges+mean+in+French" },
-  { french: "La purée de pommes de terre", answers: ["mashed potatoes", "the mashed potatoes"], hint: "Pounded root vegetable preparation", definition: "https://google.com/search?q=what+does+La+pur%C3%A9e+de+pommes+de+terre+mean+in+French" },
-  { french: "La gravy", answers: ["the gravy", "gravy"], hint: "Anglicized culinary pan drippings", definition: "https://google.com/search?q=what+does+La+gravy+mean+in+French" },
-  { french: "Les patates douces", answers: ["sweet potatoes", "yams"], hint: "Convolvulaceae family root tuber", definition: "https://google.com/search?q=what+does+Les+patates+douces+mean+in+French" },
-  { french: "Le pain de maïs", answers: ["cornbread", "corNBRead"], hint: "Zeamays baked flour product", definition: "https://google.com/search?q=what+does+Le+pain+de+ma%C3%AFs+mean+in+French" },
-  { french: "Les choux de Bruxelles", answers: ["brussels sprouts"], hint: "Gemmifera cultivar botanical noun", definition: "https://google.com/search?q=what+does+Les+choux+de+Bruxelles+mean+in+French" },
-  { french: "La tarte aux pommes", answers: ["apple pie", "the apple pie"], hint: "Pome fruit pastry classic", definition: "https://google.com/search?q=what+does+La+tarte+aux+pommes+mean+in+French" },
-  { french: "La tarte aux pacanes", answers: ["pecan pie", "the pecan pie"], hint: "Carya illinoinensis nut pastry", definition: "https://google.com/search?q=what+does+La+tarte+aux+pacanes+mean+in+French" },
-  { french: "Le cidre de pomme", answers: ["apple cider", "the apple cider"], hint: "Fermented or fresh pome juice", definition: "https://google.com/search?q=what+does+Le+cidre+de+pomme+mean+in+French" },
-  { french: "Le vin chaud", answers: ["mulled wine"], hint: "Thermal fermented grape beverage", definition: "https://google.com/search?q=what+does+Le+vin+chaud+mean+in+French" },
-  { french: "L'automne", answers: ["autumn", "fall"], hint: "Equinoctial transition season", definition: "https://google.com/search?q=what+does+L%27automne+mean+in+French" },
-  { french: "Les feuilles d'automne", answers: ["autumn leaves", "fall leaves"], hint: "Deciduous foliage shed elements", definition: "https://google.com/search?q=what+does+Les+feuilles+d%27automne+mean+in+French" },
-  { french: "La récolte", answers: ["the harvest", "harvest"], hint: "Agrarian gathering action", definition: "https://google.com/search?q=what+does+La+r%C3%A9colte+mean+in+French" },
-  { french: "Les fruits de la terre", answers: ["fruits of the earth", "earth's bounty"], hint: "Terrestrial agricultural yield", definition: "https://google.com/search?q=what+does+Les+fruits+de+la+terre+mean+in+French" },
-  { french: "L'abondance", answers: ["abundance", "plenty"], hint: "Copiousness abstract noun", definition: "https://google.com/search?q=what+does+L%27abondance+mean+in+French" },
-  { french: "Être reconnaissant", answers: ["to be grateful", "being thankful"], hint: "Infinitive state of appreciation", definition: "https://google.com/search?q=what+does+%C3%8Atre+reconnaissant+mean+in+French" },
-  { french: "Un sentiment de gratitude", answers: ["a feeling of gratitude"], hint: "Affective psychological response noun", definition: "https://google.com/search?q=what+does+Un+sentiment+de+gratitude+mean+in+French" },
-  { french: "Merci pour tout", answers: ["thanks for everything", "thank you for everything"], hint: "Universal gratitude quantifier", definition: "https://google.com/search?q=what+does+Merci+pour+tout+mean+in+French" },
-  { french: "La bénédiction de la table", answers: ["blessing of the table", "table blessing", "saying grace"], hint: "Sacred dining consecration", definition: "https://google.com/search?q=what+does+La+b%C3%A9n%C3%A9diction+de+la+table+mean+in+French" },
-  { french: "La prière de remerciement", answers: ["thanksgiving prayer", "prayer of thanksgiving"], hint: "Spoken devotional text", definition: "https://google.com/search?q=what+does+La+pri%C3%A8re+de+remerciement+mean+in+French" },
-  { french: "Se réunir en famille", answers: ["gathering with family", "family gathering"], hint: "Reflexive assembly infinitive", definition: "https://google.com/search?q=what+does+Se+r%C3%A9unir+en+famille+mean+in+French" },
-  { french: "Les proches", answers: ["loved ones", "family and friends"], hint: "Substantive adjective for intimates", definition: "https://google.com/search?q=what+does+Les+proches+mean+in+French" },
-  { french: "Les traditions de famille", answers: ["family traditions"], hint: "Transmitted ancestral customs", definition: "https://google.com/search?q=what+does+Les+traditions+de+famille+mean+in+French" },
-  { french: "La chaleur du foyer", answers: ["the warmth of the home", "home warmth"], hint: "Hearth thermal metaphor", definition: "https://google.com/search?q=what+does+La+chaleur+du+foyer+mean+in+French" },
-  { french: "Partager un repas", answers: ["sharing a meal", "to share a meal"], hint: "Communal ingestion infinitive", definition: "https://google.com/search?q=what+does+Partager+un+repas+mean+in+French" },
-  { french: "La table de fête", answers: ["the holiday table", "festive table"], hint: "Prepared dining setup", definition: "https://google.com/search?q=what+does+La+table+de+f%C3%AAte+mean+in+French" },
-  { french: "La nappe blanche", answers: ["the white tablecloth", "tablecloth"], hint: "Textile table protection fabric", definition: "https://google.com/search?q=what+does+La+nappe+blanche+mean+in+French" },
-  { french: "Les bougies allumées", answers: ["lit candles", "burning candles"], hint: "Wax illumination source", definition: "https://google.com/search?q=what+does+Les+bougies+allum%C3%A9es+mean+in+French" },
-  { french: "La décoration automnale", answers: ["autumn decoration", "fall decor"], hint: "Autumnal aesthetic embellishment", definition: "https://google.com/search?q=what+does+La+d%C3%A9coration+automnale+mean+in+French" },
-  { french: "Les citrouilles décoratives", answers: ["decorative pumpkins", "pumpkins"], hint: "Ornamental squash specimens", definition: "https://google.com/search?q=what+does+Les+citrouilles+d%C3%A9coratives+mean+in+French" },
-  { french: "Le maïs soufflé", answers: ["popcorn"], hint: "Popped endosperm snack", definition: "https://google.com/search?q=what+does+Le+ma%C3%AFs+souffl%C3%A9+mean+in+French" },
-  { french: "Les épis de maïs", answers: ["ears of corn", "corn on the cob"], hint: "Cereal inflorescence spike", definition: "https://google.com/search?q=what+does+Les+%C3%A9pis+de+ma%C3%AFs+mean+in+French" },
-  { french: "La tourte à la citrouille", answers: ["pumpkin tart", "pumpkin pie"], hint: "Enclosed pastry variant", definition: "https://google.com/search?q=what+does+La+tourte+%C3%A0+la+citrouille+mean+in+French" },
-  { french: "Les épices d'automne", answers: ["autumn spices", "fall spices", "pumpkin spice"], hint: "Aromatic flavoring compound mix", definition: "https://google.com/search?q=what+does+Les+%C3%A9pices+d%27automne+mean+in+French" },
-  { french: "La cannelle", answers: ["cinnamon"], hint: "Cinnamomum bark powder", definition: "https://google.com/search?q=what+does+La+cannelle+mean+in+French" },
-  { french: "La muscade", answers: ["nutmeg"], hint: "Myristica fragrans seed spice", definition: "https://google.com/search?q=what+does+La+muscade+mean+in+French" },
-  { french: "Le clou de girofle", answers: ["clove", "cloves"], hint: "Aromatic flower bud spice", definition: "https://google.com/search?q=what+does+Le+clou+de+girofle+mean+in+French" },
-  { french: "Le gingembre", answers: ["ginger"], hint: "Rhizome root spice", definition: "https://google.com/search?q=what+does+Le+gingembre+mean+in+French" },
-  { french: "Le sucre brun", answers: ["brown sugar"], hint: "Sucrose with molasses content", definition: "https://google.com/search?q=what+does+Le+sucre+brun+mean+in+French" },
-  { french: "Le beurre frais", answers: ["fresh butter"], hint: "Emulsified dairy fat solid", definition: "https://google.com/search?q=what+does+Le+beurre+frais+mean+in+French" },
-  { french: "Le pain grillé", answers: ["toasted bread", "toast"], hint: "Radiant-heated bread slice", definition: "https://google.com/search?q=what+does+Le+pain+grill%C3%A9+mean+in+French" },
-  { french: "La confiture de fruits", answers: ["fruit jam", "jam"], hint: "Pectin-preserved fruit spread", definition: "https://google.com/search?q=what+does+La+confiture+de+fruits+mean+in+French" },
-  { french: "Le temps des récoltes", answers: ["harvest time"], hint: "Agrarian temporal window", definition: "https://google.com/search?q=what+does+Le+temps+des+r%C3%A9coltes+mean+in+French" },
-  { french: "Le grenier bien rempli", answers: ["the well-stocked granary", "full barn"], hint: "Agricultural storage attic", definition: "https://google.com/search?q=what+does+Le+grenier+bien+rempli+mean+in+French" },
-  { french: "La terre nourricière", answers: ["mother earth", "nourishing earth"], hint: "Personified productive soil", definition: "https://google.com/search?q=what+does+La+terre+nourrici%C3%A8re+mean+in+French" },
-  { french: "Le travail des champs", answers: ["farm work", "field work"], hint: "Cultivation labor noun", definition: "https://google.com/search?q=what+does+Le+travail+des+champs+mean+in+French" },
-  { french: "Le fermier", answers: ["the farmer", "farmer"], hint: "Agrarian land manager", definition: "https://google.com/search?q=what+does+Le+fermier+mean+in+French" },
-  { french: "Le panier de fruits", answers: ["fruit basket"], hint: "Woven carrying receptacle", definition: "https://google.com/search?q=what+does+Le+panier+de+fruits+mean+in+French" },
-  { french: "Les légumes racines", answers: ["root vegetables"], hint: "Geotropic underground crops", definition: "https://google.com/search?q=what+does+Les+l%C3%A9gumes+racines+mean+in+French" },
-  { french: "Les carottes glacées", answers: ["glazed carrots"], hint: "Sugar-coated root vegetable", definition: "https://google.com/search?q=what+does+Les+carottes+glac%C3%A9es+mean+in+French" },
-  { french: "Les haricots verts", answers: ["green beans"], hint: "Phaseolus vulgaris pods", definition: "https://google.com/search?q=what+does+Les+haricots+verts+mean+in+French" },
-  { french: "La casserole de haricots verts", answers: ["green bean casserole"], hint: "Baked communal side dish", definition: "https://google.com/search?q=what+does+La+casserole+de+haricots+verts+mean+in+French" },
-  { french: "La purée de patates douces", answers: ["mashed sweet potatoes", "sweet potato mash"], hint: "Whipped yam preparation", definition: "https://google.com/search?q=what+does+La+pur%C3%A9e+de+patates+douces+mean+in+French" },
-  { french: "Les guimauves fondues", answers: ["melted marshmallows"], hint: "Liquefied confectionary sugar foam", definition: "https://google.com/search?q=what+does+Les+guimauves+fondues+mean+in+French" },
-  { french: "Le rôti de bœuf", answers: ["roast beef"], hint: "Oven-cooked bovine meat", definition: "https://google.com/search?q=what+does+Le+r%C3%B4ti+de+b%C5%93uf+mean+in+French" },
-  { french: "Le jambon glacé", answers: ["glazed ham"], hint: "Cured porcine thigh cut", definition: "https://google.com/search?q=what+does+Le+jambon+glac%C3%A9+mean+in+French" },
-  { french: "Le chef cuisinier", answers: ["the chef", "head cook"], hint: "Culinary kitchen director", definition: "https://google.com/search?q=what+does+Le+chef+cuisinier+mean+in+French" },
-  { french: "Préparer le festin", answers: ["preparing the feast", "to prepare the feast"], hint: "Infinitive kitchen organization", definition: "https://google.com/search?q=what+does+Pr%C3%A9parer+le+festin+mean+in+French" },
-  { french: "L'odeur de la cuisine", answers: ["the smell of cooking", "cooking aroma"], hint: "Olfactory culinary footprint", definition: "https://google.com/search?q=what+does+L%27odeur+de+la+cuisine+mean+in+French" },
-  { french: "Le four chaud", answers: ["the hot oven", "hot oven"], hint: "Thermal baking chamber", definition: "https://google.com/search?q=what+does+Le+four+chaud+mean+in+French" },
-  { french: "Le tablier de cuisine", answers: ["kitchen apron", "apron"], hint: "Protective clothing garment", definition: "https://google.com/search?q=what+does+Le+tablier+de+cuisine+mean+in+French" },
-  { french: "Le plat principal", answers: ["the main course", "main dish"], hint: "Central culinary dish", definition: "https://google.com/search?q=what+does+Le+plat+principal+mean+in+French" },
-  { french: "Les hors-d'œuvre", answers: ["appetizers", "starters"], hint: "Literally outside the work", definition: "https://google.com/search?q=what+does+Les+hors-d%27%C5%93uvre+mean+in+French" },
-  { french: "Le dessert gourmand", answers: ["the decadent dessert", "delicious dessert"], hint: "Indulgent final course", definition: "https://google.com/search?q=what+does+Le+dessert+gourmand+mean+in+French" },
-  { french: "La crème fouettée", answers: ["whipped cream"], hint: "Aerated dairy emulsion", definition: "https://google.com/search?q=what+does+La+cr%C3%A8me+fouett%C3%A9e+mean+in+French" },
-  { french: "La glace à la vanille", answers: ["vanilla ice cream"], hint: "Frozen orchid-flavored dairy", definition: "https://google.com/search?q=what+does+La+glace+%C3%A0+la+vanille+mean+in+French" },
-  { french: "Le café chaud", answers: ["hot coffee"], hint: "Steaming caffeinated stimulant", definition: "https://google.com/search?q=what+does+Le+caf%C3%A9+chaud+mean+in+French" },
-  { french: "Le thé fumant", answers: ["steaming tea"], hint: "Infused camellia sinensis leaf", definition: "https://google.com/search?q=what+does+Le+th%C3%A9+fumant+mean+in+French" },
-  { french: "Digestif après le repas", answers: ["after-dinner drink", "digestif"], hint: "Postprandial alcoholic drink", definition: "https://google.com/search?q=what+does+Digestif+apr%C3%A8s+le+repas+mean+in+French" },
-  { french: "Le temps de repos", answers: ["resting time", "food coma"], hint: "Post-eating recovery period", definition: "https://google.com/search?q=what+does+Le+temps+de+repos+mean+in+French" },
-  { french: "La sieste de l'après-midi", answers: ["afternoon nap"], hint: "Meridional sleep interval", definition: "https://google.com/search?q=what+does+La+sieste+de+l%27apr%C3%A8s-midi+mean+in+French" },
-  { french: "Le match de football", answers: ["the football game", "football match"], hint: "Gridiron or association sport", definition: "https://google.com/search?q=what+does+Le+match+de+football+mean+in+French" },
-  { french: "Discuter autour de la table", answers: ["chatting around the table", "conversation at the table"], hint: "Circumferential dining dialogue", definition: "https://google.com/search?q=what+does+Discuter+autour+de+la+table+mean+in+French" },
-  { french: "Les rires partagés", answers: ["shared laughter"], hint: "Collective vocal amusement", definition: "https://google.com/search?q=what+does+Les+rires+partag%C3%A9s+mean+in+French" },
-  { french: "Le bonheur simple", answers: ["simple happiness", "simple joy"], hint: "Uncomplicated emotional state", definition: "https://google.com/search?q=what+does+Le+bonheur+simple+mean+in+French" },
-  { french: "Compter ses bénédictions", answers: ["counting one's blessings", "count your blessings"], hint: "Infinitive enumeration exercise", definition: "https://google.com/search?q=what+does+Compter+ses+b%C3%A9n%C3%A9dictions+mean+in+French" },
-  { french: "Un cœur reconnaissant", answers: ["a grateful heart"], hint: "Cardiological thankfulness metaphor", definition: "https://google.com/search?q=what+does+Un+c%C5%93ur+reconnaissant+mean+in+French" },
-  { french: "La paix dans le foyer", answers: ["peace in the home"], hint: "Domestic tranquility state", definition: "https://google.com/search?q=what+does+La+paix+dans+le+foyer+mean+in+French" },
-  { french: "L'harmonie familiale", answers: ["family harmony"], hint: "Kinship accord noun", definition: "https://google.com/search?q=what+does+L%27harmonie+familiale+mean+in+French" },
-  { french: "Le pardon et l'amour", answers: ["forgiveness and love"], hint: "Absolution and affection pairing", definition: "https://google.com/search?q=what+does+Le+pardon+et+l%27amour+mean+in+French" },
-  { french: "Se dire merci", answers: ["saying thank you to each other", "thanking each other"], hint: "Reciprocal gratitude expression", definition: "https://google.com/search?q=what+does+Se+dire+merci+mean+in+French" },
-  { french: "La bouffée d'air frais", answers: ["breath of fresh air"], hint: "Inhalation of outdoor atmosphere", definition: "https://google.com/search?q=what+does+La+bouff%C3%A9e+d%27air+frais+mean+in+French" },
-  { french: "La promenade digestive", answers: ["digestive walk", "after-dinner walk"], hint: "Postprandial pedestrian movement", definition: "https://google.com/search?q=what+does+La+promenade+digestive+mean+in+French" },
-  { french: "Le ciel gris d'octobre", answers: ["october's gray sky", "gray october sky"], hint: "Tenth month meteorological cloud cover", definition: "https://google.com/search?q=what+does+Le+ciel+gris+d%27octobre+mean+in+French" },
-  { french: "Les matins frais", answers: ["crisp mornings", "cool mornings"], hint: "Chilly dawn periods", definition: "https://google.com/search?q=what+does+Les+matins+frais+mean+in+French" },
-  { french: "La bise d'automne", answers: ["the autumn breeze", "fall breeze"], hint: "Cold autumnal wind current", definition: "https://google.com/search?q=what+does+La+bise+d%27automne+mean+in+French" },
-  { french: "Le solstice d'hiver approche", answers: ["winter solstice is approaching"], hint: "Astronomical turning point verb", definition: "https://google.com/search?q=what+does+Le+solstice+d%27hiver+approche+mean+in+French" },
-  { french: "La fin de l'année", answers: ["the end of the year"], hint: "Calendar cycle conclusion", definition: "https://google.com/search?q=what+does+La+fin+de+l%27ann%C3%A9e+mean+in+French" },
-  { french: "Se préparer pour l'hiver", answers: ["preparing for winter"], hint: "Reflexive cold-weather staging", definition: "https://google.com/search?q=what+does+Se+pr%C3%A9parer+pour+l%27hiver+mean+in+French" },
-  { french: "Garder de bons souvenirs", answers: ["keeping good memories", "making good memories"], hint: "Mental retention preservation", definition: "https://google.com/search?q=what+does+Garder+de+bons+souvenirs+mean+in+French" },
-  { french: "Vive l'Action de grâce", answers: ["long live thanksgiving", "hurrah for thanksgiving"], hint: "Exclamatory holiday greeting", definition: "https://google.com/search?q=what+does+Vive+l%27Action+de+gr%C3%A2ce+mean+in+French" }
-];
-
-const gtaViPhrases = [
-  { french: "Le retour de Vice City", answers: ["vice city return", "welcome back to vice city"], hint: "Fictional Florida metropolis comeback", definition: "https://google.com/search?q=what+does+Le+retour+de+Vice+City+mean+in+French" },
-  { french: "Jason et Lucia", answers: ["jason and lucia", "the main characters"], hint: "Dual protagonist pairing names", definition: "https://google.com/search?q=what+does+Jason+et+Lucia+mean+in+French" },
-  { french: "L'etat de Leonida", answers: ["leonida", "state of leonida"], hint: "Parody state territory designation", definition: "https://google.com/search?q=what+does+L%27etat+de+Leonida+mean+in+French" },
-  { french: "Le club de strip-tease de Vice City", answers: ["vice city strip club", "strip club"], hint: "Adult entertainment venue asset", definition: "https://google.com/search?q=what+does+Le+club+de+strip-tease+de+Vice+City+mean+in+French" },
-  { french: "La parodie des Florida Keys", answers: ["the keys", "florida keys parody"], hint: "Archipelago satirical map region", definition: "https://google.com/search?q=what+does+La+parodie+des+Florida+Keys+mean+in+French" },
-  { french: "Le flux en direct sur les reseaux sociaux", answers: ["live streaming", "social media live stream"], hint: "Virtual broadcast mechanics", definition: "https://google.com/search?q=what+does+Le+flux+en+direct+sur+les+reseaux+sociaux+mean+in+French" },
-  { french: "Les rassemblements de la secte de la boue", answers: ["mud cult", "mud pluggers"], hint: "Swamp-dwelling fanatic assembly", definition: "https://google.com/search?q=what+does+Les+rassemblements+de+la+secte+de+la+boue+mean+in+French" },
-  { french: "Un alligator dans un magasin d'alimentation", answers: ["alligator in store", "store gator"], hint: "Reptilian convenience store intruder", definition: "https://google.com/search?q=what+does+Un+alligator+dans+un+magasin+d%27alimentation+mean+in+French" },
-  { french: "L'entrainement sur la plage de Vice City", answers: ["muscle beach", "vice city workout"], hint: "Coastal physical training zone", definition: "https://google.com/search?q=what+does+L%27entrainement+sur+la+plage+de+Vice+City+mean+in+French" },
-  { french: "Le rassemblement de voitures", answers: ["street takeover", "car meet"], hint: "Unauthorized vehicular gathering", definition: "https://google.com/search?q=what+does+Le+rassemblement+de+voitures+mean+in+French" },
-  { french: "La fuite apres un braquage de magasin", answers: ["convenience store robbery", "hold up"], hint: "Retail heist evasion phase", definition: "https://google.com/search?q=what+does+La+fuite+apres+un+braquage+de+magasin+mean+in+French" },
-  { french: "Une course-poursuite policiere a haute vitesse", answers: ["police pursuit", "cop chase"], hint: "Law enforcement high-velocity pursuit", definition: "https://google.com/search?q=what+does+Une+course-poursuite+policiere+a+haute+vitesse+mean+in+French" },
-  { french: "L'horizon de Vice City au cruscule", answers: ["vice city skyline", "sunset view"], hint: "Dusk architectural silhouette", definition: "https://google.com/search?q=what+does+L%27horizon+de+Vice+City+au+cruscule+mean+in+French" },
-  { french: "Les lumieres au neon d'Ocean Drive", answers: ["ocean drive neon", "ocean drive"], hint: "Illuminated coastal strip road", definition: "https://google.com/search?q=what+does+Les+lumieres+au+neon+d%27Ocean+Drive+mean+in+French" },
-  { french: "Le spectacle d'hydraulique pour lowrider", answers: ["lowrider hop", "hydraulics"], hint: "Modified suspension bounce display", definition: "https://google.com/search?q=what+does+Le+spectacle+d%27hydraulique+pour+lowrider+mean+in+French" },
-  { french: "Le scandale du flic corrompu", answers: ["corrupt officer", "dirty cop"], hint: "Law enforcement bribery narrative", definition: "https://google.com/search?q=what+does+Le+scandale+du+flic+corrompu+mean+in+French" },
-  { french: "La cachette de drogue du cartel", answers: ["drug stash", "cartel house"], hint: "Narcotics storage safehouse", definition: "https://google.com/search?q=what+does+La+cachette+de+drogue+du+cartel+mean+in+French" },
-  { french: "L'operation d'infiltration secrete", answers: ["sting operation", "undercover cop"], hint: "Clandestine police entrapment setup", definition: "https://google.com/search?q=what+does+L%27operation+d%27infiltration+secrete+mean+in+French" },
-  { french: "La video virale de farceur en streaming", answers: ["viral prank", "streamer prank"], hint: "Online content creator gag", definition: "https://google.com/search?q=what+does+La+video+virale+de+farceur+en+streaming+mean+in+French" },
-  { french: "La fusillade a la station-service", answers: ["gas station fight", "fuel pump explosion"], hint: "Combustible fuel dispenser blast", definition: "https://google.com/search?q=what+does+La+fusillade+a+la+station-service+mean+in+French" },
-  { french: "Le conteneur maritime du port de Vice City", answers: ["shipping containers", "port heist"], hint: "Intermodal freight logistics box", definition: "https://google.com/search?q=what+does+Le+conteneur+maritime+du+port+de+Vice+City+mean+in+French" },
-  { french: "La fete sur un yacht prive", answers: ["yacht party", "boat celebration"], hint: "Watercraft luxury social gathering", definition: "https://google.com/search?q=what+does+La+fete+sur+un+yacht+prive+mean+in+French" },
-  { french: "Le bateau a moteur dans le marais", answers: ["swamp boat chase", "airboat ride"], hint: "Wetland fan-powered watercraft", definition: "https://google.com/search?q=what+does+Le+bateau+a+moteur+dans+le+marais+mean+in+French" },
-  { french: "L'equipe de cascadeurs urbains en moto cross", answers: ["bike life", "street stunt crew"], hint: "Off-road motorcycle trick squad", definition: "https://google.com/search?q=what+does+L%27equipe+de+cascadeurs+urbains+en+moto+cross+mean+in+French" },
-  { french: "La promenade nocturne sur l'autoroute eclairee au neon", answers: ["night drive", "highway neon"], hint: "Darkness multi-lane illumination transit", definition: "https://google.com/search?q=what+does+La+promenade+nocturne+sur+l%27autoroute+eclairee+au+neon+mean+in+French" },
-  { french: "Le bureau de cautionnement", answers: ["bail bonds", "bounty hunting"], hint: "Pre-trial release financial office", definition: "https://google.com/search?q=what+does+Le+bureau+de+cautionnement+mean+in+French" },
-  { french: "La negotiation au preteur sur gages", answers: ["pawn shop", "sell stolen goods"], hint: "Collateral loan establishment", definition: "https://google.com/search?q=what+does+La+negotiation+au+preteur+sur+gages+mean+in+French" },
-  { french: "L'atelier de peinture automobile personnalisee", answers: ["custom spray shop", "ls customs style"], hint: "Vehicular aesthetic modification garage", definition: "https://google.com/search?q=what+does+L%27atelier+de+peinture+automobile+personnalisee+mean+in+French" },
-  { french: "L'atelier clandestin de voitures volees", answers: ["chop shop", "stripping cars"], hint: "Illegal vehicle dismantling facility", definition: "https://google.com/search?q=what+does+L%27atelier+clandestin+de+voitures+volees+mean+in+French" },
-  { french: "La ligne de depart d'une course de rue de minuit", answers: ["street race", "drag race start"], hint: "Nocturnal asphalt racing grid", definition: "https://google.com/search?q=what+does+La+ligne+de+depart+d%27une+course+de+rue+de+minuit+mean+in+French" },
-  { french: "L'helicoptere de la police de Vice City", answers: ["noose helicopter", "police chopper"], hint: "Law enforcement aerial rotorcraft", definition: "https://google.com/search?q=what+does+L%27helicoptere+de+la+police+de+Vice+City+mean+in+French" },
-  { french: "L'assaut tactique de l'equipe SWAT", answers: ["swat raid", "tactical entry"], hint: "Specialized tactical unit breach", definition: "https://google.com/search?q=what+does+L%27assaut+tactique+de+l%27equipe+SWAT+mean+in+French" },
-  { french: "La tentative d'evasion de prison", answers: ["prison break", "penitentiary escape"], hint: "Correctional facility breakout plot", definition: "https://google.com/search?q=what+does+La+tentative+d%27evasion+de+prison+mean+in+French" },
-  { french: "Le tableau blanc de planification de braquage", answers: ["heist board", "planning the score"], hint: "Dry-erase tactical crime chart", definition: "https://google.com/search?q=what+does+Le+tableau+blanc+de+planification+de+braquage+mean+in+French" },
-  { french: "Le percage de coffre-fort dans la planque", answers: ["crack the safe", "stealing cash"], hint: "High-security container breach", definition: "https://google.com/search?q=what+does+Le+percage+de+coffre-fort+dans+la+planque+mean+in+French" },
-  { french: "Le marchand d'armes du marche noir", answers: ["gun runner", "illegal weapons"], hint: "Clandestine firearm vendor", definition: "https://google.com/search?q=what+does+Le+marchand+d%27armes+du+marche+noir+mean+in+French" },
-  { french: "Le reseau de faux papiers d'identite", answers: ["fake id", "counterfeit operation"], hint: "Fraudulent credential ring", definition: "https://google.com/search?q=what+does+Le+reseau+de+faux+papiers+d%27identite+mean+in+French" },
-  { french: "La presse a imprimer de la fausse monnaie", answers: ["money printer", "counterfeit cash"], hint: "Illicit currency manufacturing press", definition: "https://google.com/search?q=what+does+La+presse+a+imprimer+de+la+fausse+monnaie+mean+in+French" },
-  { french: "L'intersection de la guerre des gangs", answers: ["turf war", "gang territory"], hint: "Territorial faction conflict node", definition: "https://google.com/search?q=what+does+L%27intersection+de+la+guerre+des+gangs+mean+in+French" },
-  { french: "L'embuscade d'un cartel rival", answers: ["cartel ambush", "drive by attack"], hint: "Syndicate surprise assault", definition: "https://google.com/search?q=what+does+L%27embuscade+d%27un+cartel+rival+mean+in+French" },
-  { french: "L'installation de la planque du piratage", answers: ["hacker den", "surveillance screens"], hint: "Digital intrusion monitoring base", definition: "https://google.com/search?q=what+does+L%27installation+de+la+planque+du+piratage+mean+in+French" },
-  { french: "Le siege social d'une arnaque aux cryptomonnaies", answers: ["crypto scam", "rug pull operation"], hint: "Digital asset fraud headquarters", definition: "https://google.com/search?q=what+does+Le+siege+social+d%27une+arnaque+aux+cryptomonnaies+mean+in+French" },
-  { french: "Le penthouse de luxe surplombant la plage", answers: ["luxury penthouse", "ocean view condo"], hint: "Top-floor coastal real estate", definition: "https://google.com/search?q=what+does+Le+penthouse+de+luxe+surplombant+la+plage+mean+in+French" },
-  { french: "La planque dans un motel деlabre", answers: ["motel hideout", "cheap motel room"], hint: "Dilapidated temporary lodging shelter", definition: "https://google.com/search?q=what+does+La+planque+dans+un+motel+%D0%B4%D0%B5labre+mean+in+French" },
-  { french: "L'evasion dans une voiture de patrouille volee", answers: ["stolen cop car", "undercover cruiser"], hint: "Commandeered law enforcement vehicle", definition: "https://google.com/search?q=what+does+L%27evasion+dans+une+voiture+de+patrouille+volee+mean+in+French" },
-  { french: "Le braquage d'un poste de peage sur l'autoroute", answers: ["toll booth heist", "highway robbery"], hint: "Roadway fee station robbery", definition: "https://google.com/search?q=what+does+Le+braquage+d%27un+poste+de+peage+sur+l%27autoroute+mean+in+French" },
-  { french: "La fusillade a l'interieur du mega centre commercial", answers: ["mall shootout", "shopping center chaos"], hint: "Multi-store retail gunfire exchange", definition: "https://google.com/search?q=what+does+La+fusillade+a+l%27interieur+du+mega+centre+commercial+mean+in+French" },
-  { french: "Le point de vue du tireur d'elite sur le toit", answers: ["rooftop sniper", "overwatch position"], hint: "Elevated long-range vantage perch", definition: "https://google.com/search?q=what+does+Le+point+de+vue+du+tireur+d%27elite+sur+le+toit+mean+in+French" },
-  { french: "La transaction de drogue qui tourne mal dans une allee", answers: ["bad drug deal", "alley ambush"], hint: "Compromised backstreet narcotics exchange", definition: "https://google.com/search?q=what+does+La+transaction+de+drogue+qui+tourne+mal+dans+une+allee+mean+in+French" },
-  { french: "La course-poursuite en bateau rapide", answers: ["boat escape", "water pursuit"], hint: "High-speed aquatic vessel chase", definition: "https://google.com/search?q=what+does+La+course-poursuite+en+bateau+rapide+mean+in+French" },
-  { french: "Le saut en parachute sur un camion en mouvement", answers: ["truck parachute", "air drop"], hint: "Aerial descent onto flatbed", definition: "https://google.com/search?q=what+does+Le+saut+en+parachute+sur+un+camion+en+mouvement+mean+in+French" },
-  { french: "Le saut cascade par-dessus un viaduc d'autoroute", answers: ["stunt jump", "epic jump"], hint: "Elevated highway gap leap", definition: "https://google.com/search?q=what+does+Le+saut+cascade+par-dessus+un+viaduc+d%27autoroute+mean+in+French" },
-  { french: "Le raid sur une partie de poker clandestine", answers: ["illegal poker game", "high stakes poker"], hint: "Unlicensed card game bust", definition: "https://google.com/search?q=what+does+Le+raid+sur+une+partie+de+poker+clandestine+mean+in+French" },
-  { french: "La bagarre avec les bons du salon VIP", answers: ["club bouncer fight", "vip brawl"], hint: "Exclusive lounge security altercation", definition: "https://google.com/search?q=what+does+La+bagarre+avec+les+bons+du+salon+VIP+mean+in+French" },
-  { french: "Le chaos d'une fete au bord de la piscine sur le toit", answers: ["pool party", "rooftop chaos"], hint: "Elevated water basin celebration", definition: "https://google.com/search?q=what+does+Le+chaos+d%27une+fete+au+bord+de+la+piscine+sur+le+toit+mean+in+French" },
-  { french: "Le tag de graffiti d'un gang rival", answers: ["gang tag", "territory marking"], hint: "Spray-painted faction signature", definition: "https://google.com/search?q=what+does+Le+tag+de+graffiti+d%27un+gang+rival+mean+in+French" },
-  { french: "Le detournement d'un semi-remorque vole", answers: ["semi truck hijack", "rig robbery"], hint: "Large commercial transport seizure", definition: "https://google.com/search?q=what+does+Le+detournement+d%27un+semi-remorque+vole+mean+in+French" },
-  { french: "Le braquage d'un transport de fonds blind", answers: ["armored truck robbery", "securicor heist"], hint: "Security vehicle cash heist", definition: "https://google.com/search?q=what+does+Le+braquage+d%27un+transport+de+fonds+blind+mean+in+French" },
-  { french: "L'intrusion sur la piste de l'aeroport international", answers: ["airport breach", "runway chase"], hint: "Aviation tarmac security breach", definition: "https://google.com/search?q=what+does+L%27intrusion+sur+la+piste+de+l%27aeroport+international+mean+in+French" },
-  { french: "Le detournement d'un avion cargo en plein vol", answers: ["cargo plane heist", "mid air boarding"], hint: "In-flight freight aircraft takeover", definition: "https://google.com/search?q=what+does+Le+detournement+d%27un+avion+cargo+en+plein+vol+mean+in+French" },
-  { french: "L'infiltration de la base militaire", answers: ["fort zancudo style base", "military break in"], hint: "Restricted defense installation breach", definition: "https://google.com/search?q=what+does+L%27infiltration+de+la+base+militaire+mean+in+French" },
-  { french: "Le vol d'un helicoptere d'attaque", answers: ["military helicopter theft", "stealing a chopper"], hint: "Armed military rotorcraft theft", definition: "https://google.com/search?q=what+does+Le+vol+d%27un+helicoptere+d%27attaque+mean+in+French" },
-  { french: "Le grabuge d'un char d'assaut sur Ocean Drive", answers: ["tank rampage", "military tank chaos"], hint: "Armored tracked vehicle destruction", definition: "https://google.com/search?q=what+does+Le+grabuge+d%27un+char+d%27assaut+sur+Ocean+Drive+mean+in+French" },
-  { french: "La course de jet-ski a travers les Keys", answers: ["jet ski race", "watercraft sprint"], hint: "Archipelago personal watercraft dash", definition: "https://google.com/search?q=what+does+La+course+de+jet-ski+a+travers+les+Keys+mean+in+French" },
-  { french: "La plongee sous-marine a la recherche de tresor englouti", answers: ["sunken treasure", "deep sea diving"], hint: "Submersible loot recovery dive", definition: "https://google.com/search?q=what+does+La+plongee+sous-marine+a+la+recherche+de+tresor+englouti+mean+in+French" },
-  { french: "L'attaque de requin dans la baie", answers: ["shark attack", "ocean predator"], hint: "Marine cartilage fish assault", definition: "https://google.com/search?q=what+does+L%27attaque+de+requin+dans+la+baie+mean+in+French" },
-  { french: "L'effraction dans une ferme d'alligators", answers: ["gator farm", "reptile enclosure"], hint: "Reptile breeding facility breach", definition: "https://google.com/search?q=what+does+L%27effraction+dans+une+ferme+d%27alligators+mean+in+French" },
-  { french: "La course d'hydroglisseurs dans les marais", answers: ["swamp race", "airboat championship"], hint: "Wetland propeller boat sprint", definition: "https://google.com/search?q=what+does+La+course+d%27hydroglisseurs+dans+les+marais+mean+in+French" },
-  { french: "Le braquage d'un restaurant de bord de route", answers: ["diner robbery", "classic hold up"], hint: "Highway eatery holdup", definition: "https://google.com/search?q=what+does+Le+braquage+d%27un+restaurant+de+bord+de+route+mean+in+French" },
-  { french: "La riposte du caissier du magasin d'alimentation", answers: ["store clerk fights back", "counter robbery"], hint: "Employee armed retaliation", definition: "https://google.com/search?q=what+does+La+riposte+du+caissier+du+magasin+d%27alimentation+mean+in+French" },
-  { french: "L'effraction dans la fourriere municipale", answers: ["impound lot heist", "stealing impounded cars"], hint: "Seized vehicle compound break-in", definition: "https://google.com/search?q=what+does+L%27effraction+dans+la+fourriere+municipale+mean+in+French" },
-  { french: "L'evasion du broyeur a la decharge", answers: ["junkyard escape", "car crusher"], hint: "Scrap yard machinery evasion", definition: "https://google.com/search?q=what+does+L%27evasion+du+broyeur+a+la+decharge+mean+in+French" },
-  { french: "Le sabotage provoquant une panne de courant a la centrale", answers: ["grid sabotage", "power blackout"], hint: "Electrical infrastructure blackout", definition: "https://google.com/search?q=what+does+Le+sabotage+provoquant+une+panne+de+courant+a+la+centrale+mean+in+French" },
-  { french: "Le piratage pour interrompre la diffusion television", answers: ["broadcast hack", "tv signal takeover"], hint: "Television signal hijacking", definition: "https://google.com/search?q=what+does+Le+piratage+pour+interrompre+la+diffusion+television+mean+in+French" },
-  { french: "Le piratage de surveillance sur une tour cellulaire", answers: ["wiretap", "cell tower hack"], hint: "Telecommunication mast intercept", definition: "https://google.com/search?q=what+does+Le+piratage+de+surveillance+sur+une+tour+cellulaire+mean+in+French" },
-  { french: "Le raid sur la planque de protection des temoins", answers: ["witness protection", "safe house attack"], hint: "Federal informant shelter assault", definition: "https://google.com/search?q=what+does+Le+raid+sur+la+planque+de+protection+des+temoins+mean+in+French" },
-  { french: "L'infiltration du tribunal federal", answers: ["courthouse break in", "legal archives heist"], hint: "Government judicial building breach", definition: "https://google.com/search?q=what+does+L%27infiltration+du+tribunal+federal+mean+in+French" },
-  { french: "Le vol de la salle des scelles au poste de police", answers: ["evidence room heist", "stealing seized goods"], hint: "Police precinct property theft", definition: "https://google.com/search?q=what+does+Le+vol+de+la+salle+des+scelles+au+poste+de+police+mean+in+French" },
-  { french: "L'effraction au siege de campagne du maire", answers: ["political scandal", "campaign office break in"], hint: "Mayoral election headquarters break-in", definition: "https://google.com/search?q=what+does+L%27effraction+au+siege+de+campagne+du+maire+mean+in+French" },
-  { french: "Le bunker souterrain secret", answers: ["underground bunker", "secret facility"], hint: "Subterranean classified installation", definition: "https://google.com/search?q=what+does+Le+bunker+souterrain+secret+mean+in+French" },
-  { french: "L'exploration d'un silo a missiles abandonne", answers: ["missile silo", "nuclear bunker"], hint: "Disused ballistic launch shaft", definition: "https://google.com/search?q=what+does+L%27exploration+d%27un+silo+a+missiles+abandonne+mean+in+French" },
-  { french: "Le largage de contrebande dans les Everglades", answers: ["everglades drop", "swamp drop off"], hint: "Wetland illicit package air-drop", definition: "https://google.com/search?q=what+does+Le+largage+de+contrebande+dans+les+Everglades+mean+in+French" },
-  { french: "La confrontation avec la police suite a un exces de vitesse", answers: ["traffic stop", "police warning"], hint: "Velocity infraction police pull-over", definition: "https://google.com/search?q=what+does+La+confrontation+avec+la+police+suite+a+un+exces+de+vitesse+mean+in+French" },
-  { french: "Les consequences d'un accident en conduisant en etat d'ivresse", answers: ["dui crash", "car accident"], hint: "Intoxicated vehicular collision", definition: "https://google.com/search?q=what+does+Les+consequences+d%27un+accident+en+conduisant+en+etat+d%27ivresse+mean+in+French" },
-  { french: "La transaction de drogue au coin de la rue", answers: ["corner dealing", "street corner drop"], hint: "Pavement narcotics trade", definition: "https://google.com/search?q=what+does+La+transaction+de+drogue+au+coin+de+la+rue+mean+in+French" },
-  { french: "La voie d'evasion par le parkour sur les toits", answers: ["rooftop escape", "parkour chase"], hint: "Architectural vertical-traversal flight", definition: "https://google.com/search?q=what+does+La+voie+d%27evasion+par+le+parkour+sur+les+toits+mean+in+French" },
-  { french: "La course-poursuite en bateau dans les canaux de style Venise", answers: ["canal boat chase", "waterway pursuit"], hint: "Waterway network vessel pursuit", definition: "https://google.com/search?q=what+does+La+course-poursuite+en+bateau+dans+les+canaux+de+style+Venise+mean+in+French" },
-  { french: "Le grabuge en voiture de golf sur le terrain de luxe", answers: ["golf course chaos", "cart rampage"], hint: "Fairway electric vehicle rampage", definition: "https://google.com/search?q=what+does+Le+grabuge+en+voiture+de+golf+sur+le+terrain+de+luxe+mean+in+French" },
-  { french: "L'effraction dans un club de campagne exclusif", answers: ["country club heist", "rich neighborhood break in"], hint: "Elite recreational estate burglary", definition: "https://google.com/search?q=what+does+L%27effraction+dans+un+club+de+campagne+exclusif+mean+in+French" },
-  { french: "Le braquage de la piscine d'un manoir", answers: ["mansion robbery", "estate burglary"], hint: "Luxury backyard basin heist", definition: "https://google.com/search?q=what+does+Le+braquage+de+la+piscine+d%27un+manoir+mean+in+French" },
-  { french: "L'assommoir du gardien de securite", answers: ["stealth takedown", "guard knockout"], hint: "Silent security sentinel neutralization", definition: "https://google.com/search?q=what+does+L%27assommoir+du+gardien+de+securite+mean+in+French" },
-  { french: "Le contournement du systeme de securite laser", answers: ["laser grid", "security bypass"], hint: "Optic beam security evasion", definition: "https://google.com/search?q=what+does+Le+contournement+du+systeme+de+securite+laser+mean+in+French" },
-  { french: "Le piratage du lecteur biometrique du coffre", answers: ["biometric scan", "vault unlock"], hint: "Biological security scanner defeat", definition: "https://google.com/search?q=what+does+Le+piratage+du+lecteur+biometrique+du+coffre+mean+in+French" },
-  { french: "Le vol de piles de lingots d'or", answers: ["gold bar heist", "bullion robbery"], hint: "Precious metal reserve theft", definition: "https://google.com/search?q=what+does+Le+vol+de+piles+de+lingots+d%27or+mean+in+French" },
-  { french: "Le braquage de la bourse aux diamants", answers: ["diamond heist", "gem robbery"], hint: "Gemstone trading floor robbery", definition: "https://google.com/search?q=what+does+Le+braquage+de+la+bourse+aux+diamants+mean+in+French" },
-  { french: "Le cambriolage d'une vente aux encheres d'art contrefait", answers: ["art gallery heist", "painting theft"], hint: "Fine art auction burglary", definition: "https://google.com/search?q=what+does+Le+cambriolage+d%27une+vente+aux+encheres+d%27art+contrefait+mean+in+French" },
-  { french: "La mission de recuperation d'artefacts au musee", answers: ["museum break in", "ancient artifact theft"], hint: "Historical exhibition recovery job", definition: "https://google.com/search?q=what+does+La+mission+de+recuperation+d%27artefacts+au+musee+mean+in+French" },
-  { french: "La fusillade dans la salle VIP d'un casino souterrain", answers: ["casino shootout", "underground gambling hall"], hint: "Subterranean wagering room gunfight", definition: "https://google.com/search?q=what+does+La+fusillade+dans+la+salle+VIP+d%27un+casino+souterrain+mean+in+French" },
-  { french: "Le trucage d'une machine a sous", answers: ["rigged slot machine", "casino hack"], hint: "Tampered gaming terminal odds", definition: "https://google.com/search?q=what+does+Le+trucage+d%27une+machine+a+sous+mean+in+French" },
-  { french: "Le trucage de paris sur les courses de chevaux", answers: ["fixed race", "track betting scam"], hint: "Manipulated equine wagering outcome", definition: "https://google.com/search?q=what+does+Le+trucage+de+paris+sur+les+courses+de+chevaux+mean+in+French" },
-  { french: "Le sabotage de la piste de courses de chiens", answers: ["dog track raid", "greyhound sabotage"], hint: "Canine racing track disruption", definition: "https://google.com/search?q=what+does+Le+sabotage+de+la+piste+de+courses+de+chiens+mean+in+French" },
-  { french: "Le tonneau en avion de voltige au-dessus de la ville", answers: ["stunt plane", "aerial acrobatics"], hint: "Acrobatic aircraft roll maneuver", definition: "https://google.com/search?q=what+does+Le+tonneau+en+avion+de+voltige+au-dessus+de+la+ville+mean+in+French" },
-  { french: "Le saut en chute libre au-dessus de la plage de Vice City", answers: ["sky dive", "beach jump"], hint: "Coastal atmospheric freefall drop", definition: "https://google.com/search?q=what+does+Le+saut+en+chute+libre+au-dessus+de+la+plage+de+Vice+City+mean+in+French" },
-  { french: "Le vol en combinaison volant a travers les gratte-ciel", answers: ["wingsuit flight", "skyscraper glide"], hint: "High-rise textile gliding descent", definition: "https://google.com/search?q=what+does+Le+vol+en+combinaison+volant+a+travers+les+gratte-ciel+mean+in+French" },
-  { french: "Le poste de tireur d'elite dans une montgolfiere", answers: ["hot air balloon", "aerial sniper"], hint: "Aerostatic balloon sniper perch", definition: "https://google.com/search?q=what+does+Le+poste+de+tireur+d%27elite+dans+une+montgolfiere+mean+in+French" },
-  { french: "Le detournement de la banniere publicitaire du dirigeable", answers: ["blimp hijack", "airship takeover"], hint: "Advertising airship commandeer", definition: "https://google.com/search?q=what+does+Le+detournement+de+la+banniere+publicitaire+du+dirigeable+mean+in+French" },
-  { french: "Le complot de deraillement d'un train de marchandises", answers: ["train derailment", "railroad heist"], hint: "Freight railway sabotage plot", definition: "https://google.com/search?q=what+does+Le+complot+de+deraillement+d%27un+train+de+marchandises+mean+in+French" },
-  { french: "Le vol d'une locomotive de train de marchandises", answers: ["train hijacking", "locomotive theft"], hint: "Rail engine command theft", definition: "https://google.com/search?q=what+does+Le+vol+d%27une+locomotive+de+train+de+marchandises+mean+in+French" },
-  { french: "L'accident de vehicule a un passage a niveau", answers: ["train crash", "vehicle stuck on tracks"], hint: "Railway grade crossing collision", definition: "https://google.com/search?q=what+does+L%27accident+de+vehicule+a+un+passage+a+niveau+mean+in+French" },
-  { french: "Le saut par-dessus un pont-levis ouvert", answers: ["drawbridge jump", "bridge gap leap"], hint: "Bascule bridge structural jump", definition: "https://google.com/search?q=what+does+Le+saut+par-dessus+un+pont-levis+ouvert+mean+in+French" },
-  { french: "La fusillade dans les embouteillages d'un tunnel routier", answers: ["tunnel shootout", "highway tunnel traffic"], hint: "Sub-surface vehicular congestion firefight", definition: "https://google.com/search?q=what+does+La+fusillade+dans+les+embouteillages+d%27un+tunnel+routier+mean+in+French" },
-  { french: "La bagarre sur le quai d'une station de metro", answers: ["subway fight", "metro station brawl"], hint: "Rapid transit platform altercation", definition: "https://google.com/search?q=what+does+La+bagarre+sur+le+quai+d%27une+station+de+metro+mean+in+French" },
-  { french: "L'echappatoire au cordons de police dans les tunnels du metro", answers: ["metro escape", "subway tunnel chase"], hint: "Subterranean rail network flight", definition: "https://google.com/search?q=what+does+L%27echappatoire+au+cordons+de+police+dans+les+tunnels+du+metro+mean+in+French" },
-  { french: "Le braquage du pont passagers d'un navire de croisiere", answers: ["cruise ship robbery", "liner heist"], hint: "Passenger vessel command deck heist", definition: "https://google.com/search?q=what+does+Le+braquage+du+pont+passagers+d%27un+navire+de+croisiere+mean+in+French" },
-  { french: "La prise de controle d'une barge casino flottante", answers: ["floating casino", "barge heist"], hint: "Pontoons-mounted gambling vessel takeover", definition: "https://google.com/search?q=what+does+La+prise+de+controle+d%27une+barge+casino+flottante+mean+in+French" },
-  { french: "L'infiltration tactique d'une plateforme petroliere", answers: ["oil rig assault", "offshore platform raid"], hint: "Marine petroleum extraction raid", definition: "https://google.com/search?q=what+does+L%27infiltration+tactique+d%27une+plateforme+petroliere+mean+in+French" },
-  { french: "La confrontation avec le gardien de phare", answers: ["lighthouse lookout", "coastal watchtower"], hint: "Beacon tower keeper standoff", definition: "https://google.com/search?q=what+does+La+confrontation+avec+le+gardien+de+phare+mean+in+French" },
-  { french: "La perturbation d'une fete autour d'un feu de camp sur la plage", answers: ["beach party", "bonfire brawl"], hint: "Coastal fire gathering disruption", definition: "https://google.com/search?q=what+does+La+perturbation+d%27une+fete+autour+d%27un+feu+de+camp+sur+la+plage+mean+in+French" },
-  { french: "Le chaos de la foule pendant le Spring Break", answers: ["spring break", "crowd riot"], hint: "Student vacation mass disorder", definition: "https://google.com/search?q=what+does+Le+chaos+de+la+foule+pendant+le+Spring+Break+mean+in+French" },
-  { french: "La falsification de passes pour les coulisses d'un festival", answers: ["music festival", "backstage infiltration"], hint: "Concert credential forgery", definition: "https://google.com/search?q=what+does+La+falsification+de+passes+pour+les+coulisses+d%27un+festival+mean+in+French" },
-  { french: "Le fracas du materiel dans la cabine du DJ", answers: ["dj booth fight", "concert chaos"], hint: "Disc jockey console destruction", definition: "https://google.com/search?q=what+does+Le+fracas+du+materiel+dans+la+cabine+du+DJ+mean+in+French" },
-  { french: "Le reseau de revente de billets de concert VIP", answers: ["ticket scalping", "black market passes"], hint: "Premium concert pass black market", definition: "https://google.com/search?q=what+does+Le+reseau+de+revente+de+billets+de+concert+VIP+mean+in+French" },
-  { french: "La course-poursuite des paparazzi derriere une celebritie", answers: ["paparazzi chase", "celebrity stalker"], hint: "Tabloid photographer vehicular pursuit", definition: "https://google.com/search?q=what+does+La+course-poursuite+des+paparazzi+derriere+une+celebritie+mean+in+French" },
-  { french: "L'explosion ratee lors d'une cascade sur un plateau de cinema", answers: ["movie set chaos", "film studio explosion"], hint: "Cinematic pyrotechnic mishap", definition: "https://google.com/search?q=what+does+L%27explosion+ratee+lors+d%27une+cascade+sur+un+plateau+de+cinema+mean+in+French" },
-  { french: "L'escalade du panneau de style Hollywood", answers: ["sign climb", "landmark scaling"], hint: "Cinematic hillside letter scaling", definition: "https://google.com/search?q=what+does+L%27escalade+du+panneau+de+style+Hollywood+mean+in+French" },
-  { french: "Le cambriolage de l'astronome a l'observatoire", answers: ["observatory heist", "hilltop robbery"], hint: "Dome telescope facility burglary", definition: "https://google.com/search?q=what+does+Le+cambriolage+de+l%27astronome+a+l%27observatoire+mean+in+French" },
-  { french: "La fusillade sur la passerelle d'entretien d'un parc eolien", answers: ["wind turbine fight", "wind farm catwalk"], hint: "Eolienne maintenance gantry gunfight", definition: "https://google.com/search?q=what+does+La+fusillade+sur+la+passerelle+d%27entretien+d%27un+parc+eolien+mean+in+French" },
-  { french: "La course en quad sur le champ de panneaux solaires", answers: ["solar farm race", "atv desert dash"], hint: "Photovoltaic array all-terrain dash", definition: "https://google.com/search?q=what+does+La+course+en+quad+sur+le+champ+de+panneaux+solaires+mean+in+French" },
-  { french: "Le piege pour auto-stoppeur sur l'autoroute du desert", answers: ["hitchhiker trap", "desert ambush"], hint: "Arid highway traveler snare", definition: "https://google.com/search?q=what+does+Le+piege+pour+auto-stoppeur+sur+l%27autoroute+du+desert+mean+in+French" },
-  { french: "L'exploration d'une ville fantome abandonnee", answers: ["ghost town", "abandoned settlement"], hint: "Deserted historical settlement trek", definition: "https://google.com/search?q=what+does+L%27exploration+d%27une+ville+fantome+abandonnee+mean+in+French" },
-  { french: "Le confinement militaire du site d'ecrasement d'une meteorite", answers: ["meteorite site", "alien conspiracy area"], hint: "Extraterrestrial debris military quarantine", definition: "https://google.com/search?q=what+does+Le+confinement+militaire+du+site+d%27ecrasement+d%27une+meteorite+mean+in+French" },
-  { french: "Le rassemblement secret d'une secte d'ovnis", answers: ["ufo cult", "alien believers"], hint: "Unidentified flying object cult meet", definition: "https://google.com/search?q=what+does+Le+rassemblement+secret+d%27une+secte+d%27ovnis+mean+in+French" },
-  { french: "L'interview dans la cave d'un theoricien du complot", answers: ["conspiracy theorist", "tinfoil hat interview"], hint: "Subterranean fringe theorist dialogue", definition: "https://google.com/search?q=what+does+L%27interview+dans+la+cave+d%27un+theoricien+du+complot+mean+in+French" },
-  { french: "L'emission de radio de minuit avec un talk-show", answers: ["radio talk show", "midnight broadcast"], hint: "Nocturnal audio discussion program", definition: "https://google.com/search?q=what+does+L%27emission+de+radio+de+minuit+avec+un+talk-show+mean+in+French" },
-  { french: "L'enregistrement de voix off pour une publicite satirique", answers: ["commercial parody", "satirical ad"], hint: "Mock advertisement vocal dub", definition: "https://google.com/search?q=what+does+L%27enregistrement+de+voix+off+pour+une+publicite+satirique+mean+in+French" },
-  { french: "La dispute et la fusillade au drive-in d'un fast-food", answers: ["drive thru fight", "fast food rage"], hint: "Automotive-service window shootout", definition: "https://google.com/search?q=what+does+La+dispute+et+la+fusillade+au+drive-in+d%27un+fast-food+mean+in+French" },
-  { french: "La confrontation pour rage au volant a coups de batte de base-ball", answers: ["road rage", "bat beatdown"], hint: "Traffic dispute club assault", definition: "https://google.com/search?q=what+does+La+confrontation+pour+rage+au+volant+a+coups+de+batte+de+base-ball+mean+in+French" },
-  { french: "La bagarre suite a un accrochage dans un parking", answers: ["parking lot fight", "fender bender dispute"], hint: "Minor collision tarmac brawl", definition: "https://google.com/search?q=what+does+La+bagarre+suite+a+un+accrochage+dans+un+parking+mean+in+French" },
-  { french: "Le vol d'une voiture par le service de voiturier", answers: ["valet heist", "stealing customer cars"], hint: "Parking attendant auto theft", definition: "https://google.com/search?q=what+does+Le+vol+d%27une+voiture+par+le+service+de+voiturier+mean+in+French" },
-  { french: "Le piege des brosses automatiques dans une station de lavage", answers: ["car wash escape", "automatic wash ambush"], hint: "Rotary brush vehicular trap", definition: "https://google.com/search?q=what+does+Le+piege+des+brosses+automatiques+dans+une+station+de+lavage+mean+in+French" },
-  { french: "L'effraction dans un box de stockage personnel", answers: ["storage unit heist", "lock cutter"], hint: "Self-storage facility padlock breach", definition: "https://google.com/search?q=what+does+L%27effraction+dans+un+box+de+stockage+personnel+mean+in+French" },
-  { french: "L'escroquerie d'un homme politique corrompu", answers: ["politician blackmail", "extortion plot"], hint: "Elected official coercion scheme", definition: "https://google.com/search?q=what+does+L%27escroquerie+d%27un+homme+politique+corrompu+mean+in+French" },
-  { french: "La reunion pour la remise de photos compromettantes", answers: ["blackmail meeting", "photo exchange"], hint: "Incriminating evidence handoff", definition: "https://google.com/search?q=what+does+La+reunion+pour+la+remise+de+photos+compromettantes+mean+in+French" },
-  { french: "L'echange de la mallette pour la rancon", answers: ["ransom drop", "briefcase exchange"], hint: "Extortion currency case swap", definition: "https://google.com/search?q=what+does+L%27echange+de+la+mallette+pour+la+rancon+mean+in+French" },
-  { french: "L'operation de sauvetage d'otages", answers: ["hostage rescue", "save the captive"], hint: "Captive extraction tactical op", definition: "https://google.com/search?q=what+does+L%27operation+de+sauvetage+d%27otages+mean+in+French" },
-  { french: "La decoupe thermique du coffre de banque avec une lance", answers: ["thermal lance", "cutting vault door"], hint: "High-temperature steel vault torching", definition: "https://google.com/search?q=what+does+La+decoupe+thermique+du+coffre+de+banque+avec+une+lance+mean+in+French" },
-  { french: "L'effraction d'une porte a l'explosif C4", answers: ["c4 charge", "explosive entry"], hint: "Plastic explosive breaching charge", definition: "https://google.com/search?q=what+does+L%27effraction+d%27une+porte+a+l%27explosif+C4+mean+in+French" },
-  { french: "La progression tactique dans le couloir avec des grenades fumigenes", answers: ["smoke grenade", "tactical advance"], hint: "Visual-obscuring aerosol corridor push", definition: "https://google.com/search?q=what+does+La+progression+tactique+dans+le+couloir+avec+des+grenades+fumigenes+mean+in+French" },
-  { french: "Le nettoyage d'une piece a l'aide d'une grenade etourdissante", answers: ["flashbang entry", "room clear"], hint: "Stun-device room clearance", definition: "https://google.com/search?q=what+does+Le+nettoyage+d%27une+piece+a+l%27aide+d%27une+grenade+etourdissante+mean+in+French" },
-  { french: "Le tir de suppression avec un fusil de sniper", answers: ["suppressive fire", "sniper cover"], hint: "Long-range covering volume fire", definition: "https://google.com/search?q=what+does+Le+tir+de+suppression+avec+un+fusil+de+sniper+mean+in+French" },
-  { french: "L'elimination au combat en frappant avec la crosse du pistolet", answers: ["pistol whip", "close quarters combat"], hint: "Firearm butt close-range strike", definition: "https://google.com/search?q=what+does+L%27elimination+au+combat+en+frappant+avec+la+crosse+du+pistolet+mean+in+French" },
-  { french: "La roulade d'evitement derriere un abri", answers: ["combat roll", "dive for cover"], hint: "Evasive tactical ground spin", definition: "https://google.com/search?q=what+does+La+roulade+d%27evitement+derriere+un+abri+mean+in+French" },
-  { french: "Le tir en aveugle autour d'un angle", answers: ["blind fire", "corner shooting"], hint: "Unscoped perimeter angle shooting", definition: "https://google.com/search?q=what+does+Le+tir+en+aveugle+autour+d%27un+angle+mean+in+French" },
-  { french: "Le remplacement de la plaque de blindage en plein milieu d'un echange de tirs", answers: ["armor plating", "putting on vest"], hint: "In-combat ballistic vest swap", definition: "https://google.com/search?q=what+does+Le+remplacement+de+la+plaque+de+blindage+en+plein+milieu+d%27un+echange+de+tirs+mean+in+French" },
-  { french: "La consommation d'en-cas pour recuperer de la sante sous les tirs", answers: ["eating snacks", "healing up"], hint: "Ballistic recovery snack ingestion", definition: "https://google.com/search?q=what+does+La+consommation+d%27en-cas+pour+recuperer+de+la+sante+sous+les+tirs+mean+in+French" },
-  { french: "Le changement d'arme grace au menu circulaire d'inventaire", answers: ["weapon wheel", "switching guns"], hint: "Radial inventory firearm selection", definition: "https://google.com/search?q=what+does+Le+changement+d%27arme+grace+au+menu+circulaire+d%27inventaire+mean+in+French" },
-  { french: "La defense en utilisant la portiere d'une voiture comme bouclier pare-balles", answers: ["car door cover", "vehicle shield"], hint: "Automotive steel ballistic shield", definition: "https://google.com/search?q=what+does+La+defense+en+utilisant+la+portiere+d%27une+voiture+comme+bouclier+pare-balles+mean+in+French" },
-  { french: "La tactique consistant a tirer dans les pneus pour immobiliser un vehicule", answers: ["shooting tires", "disabled vehicle"], hint: "Rubber deflation stopping tactic", definition: "https://google.com/search?q=what+does+La+tactique+consistant+a+tirer+dans+les+pneus+pour+immobiliser+un+vehicule+mean+in+French" },
-  { french: "L'arret d'un vehicule grace a un tir de sniper dans le bloc moteur", answers: ["engine block shot", "stopping the car"], hint: "Powertrain precision disabling shot", definition: "https://google.com/search?q=what+does+L%27arret+d%27un+vehicule+grace+a+un+tir+de+sniper+dans+le+bloc+moteur+mean+in+French" },
-  { french: "La manoeuvre PIT comme technique de poursuite policiere", answers: ["pit maneuver", "ramming the suspect"], hint: "Precision immobilization technique spin", definition: "https://google.com/search?q=what+does+La+manoeuvre+PIT+comme+technique+de+poursuite+policiere+mean+in+French" },
-  { french: "Le deploiement de bandes de clous sur la route", answers: ["spike strips", "tire deflation"], hint: "Roadway puncture barrier setup", definition: "https://google.com/search?q=what+does+Le+deploiement+de+bandes+de+clous+sur+la+route+mean+in+French" },
-  { french: "Le passage en force a travers une barricade de barrage routier", answers: ["roadblock crash", "breaking through barricade"], hint: "Police blockade vehicular smash", definition: "https://google.com/search?q=what+does+Le+passage+en+force+a+travers+une+barricade+de+barrage+routier+mean+in+French" },
-  { french: "L'evasion du projecteur d'un helicoptere", answers: ["avoiding searchlight", "hiding from chopper"], hint: "Rotary-wing beam evasion", definition: "https://google.com/search?q=what+does+L%27evasion+du+projecteur+d%27un+helicoptere+mean+in+French" },
-  { french: "La diminution de l'indice de recherche lorsque les etoiles clignotent", answers: ["losing the cops", "wanted level cooling down"], hint: "Flashing hostility star decay", definition: "https://google.com/search?q=what+does+La+diminution+de+l%27indice+de+recherche+lorsque+les+etoiles+clignotent+mean+in+French" },
-  { french: "La sequence d'ecran d'arrestation interceptee", answers: ["busted screen", "getting arrested"], hint: "Apprehension sequence interface", definition: "https://google.com/search?q=what+does+La+sequence+d%27ecran+d%27arrestation+interceptee+mean+in+French" },
-  { french: "La facture d'hopital suite a une reaparition apres un echec", answers: ["wasted screen", "respawning at hospital"], hint: "Medical facility resurrection fee", definition: "https://google.com/search?q=what+does+La+facture+d%27hopital+suite+a+une+reaparition+apres+un+echec+mean+in+French" },
-  { french: "Le changement de vetements dans la garde-robe de la planque", answers: ["changing clothes", "outfit selection"], hint: "Wardrobe apparel modification", definition: "https://google.com/search?q=what+does+Le+changement+de+vetements+dans+la+garde-robe+de+la+planque+mean+in+French" },
-  { french: "La personnalisation de la coiffure au salon de coiffure", answers: ["haircut", "salon visit"], hint: "Cranial follicle styling visit", definition: "https://google.com/search?q=what+does+La+personnalisation+de+la+coiffure+au+salon+de+coiffure+mean+in+French" },
-  { french: "La seance de tatouage au salon de tatouage", answers: ["tattoo shop", "getting inked"], hint: "Dermal pigment application session", definition: "https://google.com/search?q=what+does+La+seance+de+tatouage+au+salon+de+tatouage+mean+in+French" },
-  { french: "L'achat d'en-cas dans une epicerie", answers: ["buying snacks", "store items"], hint: "Retail nourishment purchase", definition: "https://google.com/search?q=what+does+L%27achat+d%27en-cas+dans+une+epicerie+mean+in+French" },
-  { french: "Le gain a un jeu a gratter de loterie", answers: ["scratch card", "lottery win"], hint: "Wager ticket latex removal prize", definition: "https://google.com/search?q=what+does+Le+gain+a+un+jeu+a+gratter+de+loterie+mean+in+French" },
-  { french: "Le vol du pot de pourboire d'un artiste de rue", answers: ["stealing tip jar", "street musician robbery"], hint: "Busker gratuity container theft", definition: "https://google.com/search?q=what+does+Le+vol+du+pot+de+pourboire+d%27un+artiste+de+rue+mean+in+French" },
-  { french: "Le piratage d'un distributeur automatique avec un pied-de-biche", answers: ["atm robbery", "crowbar atm smash"], hint: "Cash machine mechanical pry", definition: "https://google.com/search?q=what+does+Le+piratage+d%27un+distributeur+automatique+avec+un+pied-de-biche+mean+in+French" },
-  { french: "Le crime consistant a arracher le telephone d'un pieton", answers: ["phone snatching", "stealing phone from pedestrian"], hint: "Pedestrian mobile device theft", definition: "https://google.com/search?q=what+does+Le+crime+consistant+a+arracher+le+telephone+d%27un+pieton+mean+in+French" },
-  { french: "L'evasion en bicyclette volee", answers: ["bicycle theft", "pedal bike escape"], hint: "Man-powered two-wheeler flight", definition: "https://google.com/search?q=what+does+L%27evasion+en+bicyclette+volee+mean+in+French" },
-  { french: "La figure acrobatique dans le demi-pipe d'un skatepark", answers: ["skate park", "halfpipe trick"], hint: "U-shaped ramp aerial trick", definition: "https://google.com/search?q=what+does+La+figure+acrobatique+dans+le+demi-pipe+d%27un+skatepark+mean+in+French" },
-  { french: "Le saut de toit en BMX", answers: ["bmx drop", "roof gap jump"], hint: "Bicycle motocross architectural leap", definition: "https://google.com/search?q=what+does+Le+saut+de+toit+en+BMX+mean+in+French" },
-  { french: "La course en patins a roulettes sur la promenade", answers: ["boardwalk skate", "roller skating race"], hint: "Coastal paved wheeled skating", definition: "https://google.com/search?q=what+does+La+course+en+patins+a+roulettes+sur+la+promenade+mean+in+French" },
-  { french: "Le piege appate par la musique d'un camion de glaces", answers: ["ice cream truck trap", "luring victims"], hint: "Melodic frozen dairy trap", definition: "https://google.com/search?q=what+does+Le+piege+appate+par+la+musique+d%27un+camion+de+glaces+mean+in+French" },
-  { french: "La bagarre pour le territoire entre camions-restaurants", answers: ["food truck fight", "culinary turf war"], hint: "Mobile catering territory brawl", definition: "https://google.com/search?q=what+does+La+bagarre+pour+le+territoire+entre+camions-restaurants+mean+in+French" },
-  { french: "La destruction d'un chariot de vendeur de nourriture de rue", answers: ["destroying food cart", "vendor chaos"], hint: "Mobile street kiosk smashing", definition: "https://google.com/search?q=what+does+La+destruction+d%27un+chariot+de+vendeur+de+nourriture+de+rue+mean+in+French" },
-  { french: "Le panorama de palmiers au coucher du soleil sur fond de neon", answers: ["sunset panorama", "neon palm trees"], hint: "Tropical silhouette twilight view", definition: "https://google.com/search?q=what+does+Le+panorama+de+palmiers+au+coucher+du+soleil+sur+fond+de+neon+mean+in+French" },
-  { french: "L'inondation causee par une tempete tropicale ou un ouragan", answers: ["hurricane flood", "tropical storm weather"], hint: "Cyclonic storm surge deluge", definition: "https://google.com/search?q=what+does+L%27inondation+causee+par+une+tempete+tropicale+ou+un+ouragan+mean+in+French" },
-  { french: "La tempete de plage frappe par un eclair", answers: ["lightning storm", "beach thunder"], hint: "Electrical storm coastal strike", definition: "https://google.com/search?q=what+does+La+tempete+de+plage+frappe+par+un+eclair+mean+in+French" },
-  { french: "Un arc-en-ciel au-dessus de l'horizon de Vice City", answers: ["rainbow view", "post storm rainbow"], hint: "Optical dispersion urban arch", definition: "https://google.com/search?q=what+does+Un+arc-en-ciel+au-dessus+de+l%27horizon+de+Vice+City+mean+in+French" },
-  { french: "La brume matinale sur le marais", answers: ["morning mist", "swamp fog"], hint: "Wetland early-hour vapor layer", definition: "https://google.com/search?q=what+does+La+brume+matinale+sur+le+marais+mean+in+French" },
-  { french: "L'observation des etoiles depuis une crete du desert", answers: ["desert stargazing", "night sky view"], hint: "Arid ridge celestial observation", definition: "https://google.com/search?q=what+does+L%27observation+des+etoiles+depuis+une+crete+du+desert+mean+in+French" }
 ];
 
 const christmasPhrases = [
@@ -1014,6 +640,309 @@ const christmasPhrases = [
   { french: "À l'année prochaine", answers: ["see you next year",  "until next year"], hint: "Year-end goodbye", definition: "https://google.com/search?q=what+does+%C3%80+l%27ann%C3%A9e+prochaine+mean+in+French" }
 ];
 
+const newYearsPhrases = [
+  { french: "Bonne année", answers: ["happy new year"], hint: "Said when the new year begins", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Bonne année et bonne santé", answers: ["happy new year and good health"], hint: "A very common wish, literally \"good year and good health\"", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+et+bonne+sant%C3%A9+mean+in+French" },
+  { french: "Je vous souhaite une bonne année", answers: ["i wish you a happy new year"], hint: "Formal: vous + souhaiter", definition: "https://google.com/search?q=what+does+Je+vous+souhaite+une+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Je te souhaite une bonne année", answers: ["i wish you a happy new year"], hint: "Informal: te + souhaiter", definition: "https://google.com/search?q=what+does+Je+te+souhaite+une+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Meilleurs vœux", answers: ["best wishes"], hint: "Often written on greeting cards", definition: "https://google.com/search?q=what+does+Meilleurs+v%C5%93ux+mean+in+French" },
+  { french: "Meilleurs vœux pour la nouvelle année", answers: ["best wishes for the new year"], hint: "Vœux is plural and spelled with a ligature", definition: "https://google.com/search?q=what+does+Meilleurs+v%C5%93ux+pour+la+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "Tous mes vœux de bonheur", answers: ["all my wishes for happiness"], hint: "Tous agrees with the plural vœux", definition: "https://google.com/search?q=what+does+Tous+mes+v%C5%93ux+de+bonheur+mean+in+French" },
+  { french: "Que cette année soit merveilleuse", answers: ["may this year be wonderful"], hint: "Que + subjunctive (soit)", definition: "https://google.com/search?q=what+does+Que+cette+ann%C3%A9e+soit+merveilleuse+mean+in+French" },
+  { french: "Que tous tes rêves se réalisent", answers: ["may all your dreams come true"], hint: "Subjunctive after que", definition: "https://google.com/search?q=what+does+Que+tous+tes+r%C3%AAves+se+r%C3%A9alisent+mean+in+French" },
+  { french: "Je vous présente mes vœux", answers: ["i offer you my best wishes"], hint: "Présenter les vœux is a set phrase", definition: "https://google.com/search?q=what+does+Je+vous+pr%C3%A9sente+mes+v%C5%93ux+mean+in+French" },
+  { french: "Bonne et heureuse année", answers: ["a good and happy new year"], hint: "Heureuse means happy", definition: "https://google.com/search?q=what+does+Bonne+et+heureuse+ann%C3%A9e+mean+in+French" },
+  { french: "Une année pleine de bonheur", answers: ["a year full of happiness"], hint: "Pleine de means full of", definition: "https://google.com/search?q=what+does+Une+ann%C3%A9e+pleine+de+bonheur+mean+in+French" },
+  { french: "Je te souhaite beaucoup de joie", answers: ["i wish you a lot of joy"], hint: "Beaucoup de means a lot of", definition: "https://google.com/search?q=what+does+Je+te+souhaite+beaucoup+de+joie+mean+in+French" },
+  { french: "Santé, joie et prospérité", answers: ["health joy and prosperity"], hint: "A classic trio of wishes", definition: "https://google.com/search?q=what+does+Sant%C3%A9%2C+joie+et+prosp%C3%A9rit%C3%A9+mean+in+French" },
+  { french: "Que la nouvelle année vous apporte la paix", answers: ["may the new year bring you peace"], hint: "Apporter means to bring", definition: "https://google.com/search?q=what+does+Que+la+nouvelle+ann%C3%A9e+vous+apporte+la+paix+mean+in+French" },
+  { french: "Bonne année à toute la famille", answers: ["happy new year to the whole family"], hint: "Toute la agrees with the singular famille", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+%C3%A0+toute+la+famille+mean+in+French" },
+  { french: "Je vous souhaite tout le meilleur", answers: ["i wish you all the best"], hint: "Le meilleur means the best", definition: "https://google.com/search?q=what+does+Je+vous+souhaite+tout+le+meilleur+mean+in+French" },
+  { french: "Que l'année soit douce avec toi", answers: ["may the year be kind to you"], hint: "Doux means soft or gentle", definition: "https://google.com/search?q=what+does+Que+l%27ann%C3%A9e+soit+douce+avec+toi+mean+in+French" },
+  { french: "Tous mes meilleurs vœux", answers: ["all my best wishes"], hint: "Meilleurs is the plural of meilleur", definition: "https://google.com/search?q=what+does+Tous+mes+meilleurs+v%C5%93ux+mean+in+French" },
+  { french: "Bonne année à tous", answers: ["happy new year everyone"], hint: "Tous is pronounced \"tous\" here", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+%C3%A0+tous+mean+in+French" },
+  { french: "Bonne année, mon ami", answers: ["happy new year my friend"], hint: "Mon ami for a male friend", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e%2C+mon+ami+mean+in+French" },
+  { french: "Bonne année, ma chérie", answers: ["happy new year my darling"], hint: "Chérie is a term of endearment", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e%2C+ma+ch%C3%A9rie+mean+in+French" },
+  { french: "Je pense à vous en cette nouvelle année", answers: ["i am thinking of you in this new year", "i'm thinking of you in this new year"], hint: "Penser à means to think of", definition: "https://google.com/search?q=what+does+Je+pense+%C3%A0+vous+en+cette+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "Que le bonheur soit avec vous", answers: ["may happiness be with you"], hint: "Que + subjunctive", definition: "https://google.com/search?q=what+does+Que+le+bonheur+soit+avec+vous+mean+in+French" },
+  { french: "Une bonne année pleine de surprises", answers: ["a good year full of surprises"], hint: "Surprises is feminine plural", definition: "https://google.com/search?q=what+does+Une+bonne+ann%C3%A9e+pleine+de+surprises+mean+in+French" },
+  { french: "Je vous adresse mes meilleurs vœux", answers: ["i send you my best wishes"], hint: "Adresser means to address or send", definition: "https://google.com/search?q=what+does+Je+vous+adresse+mes+meilleurs+v%C5%93ux+mean+in+French" },
+  { french: "Une année de santé et de bonheur", answers: ["a year of health and happiness"], hint: "De repeated before each noun", definition: "https://google.com/search?q=what+does+Une+ann%C3%A9e+de+sant%C3%A9+et+de+bonheur+mean+in+French" },
+  { french: "Bonne année à vous aussi", answers: ["happy new year to you too"], hint: "Aussi means too", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+%C3%A0+vous+aussi+mean+in+French" },
+  { french: "Je vous souhaite de belles fêtes", answers: ["i wish you happy holidays"], hint: "Fêtes means celebrations or holidays", definition: "https://google.com/search?q=what+does+Je+vous+souhaite+de+belles+f%C3%AAtes+mean+in+French" },
+  { french: "Que cette année vous soit favorable", answers: ["may this year be favourable to you"], hint: "Favorable means favourable", definition: "https://google.com/search?q=what+does+Que+cette+ann%C3%A9e+vous+soit+favorable+mean+in+French" },
+  { french: "Le compte à rebours commence", answers: ["the countdown begins"], hint: "Un compte à rebours is a countdown", definition: "https://google.com/search?q=what+does+Le+compte+%C3%A0+rebours+commence+mean+in+French" },
+  { french: "Dix, neuf, huit, sept, six", answers: ["ten nine eight seven six"], hint: "Counting down from ten", definition: "https://google.com/search?q=what+does+Dix%2C+neuf%2C+huit%2C+sept%2C+six+mean+in+French" },
+  { french: "Cinq, quatre, trois, deux, un", answers: ["five four three two one"], hint: "The end of the countdown", definition: "https://google.com/search?q=what+does+Cinq%2C+quatre%2C+trois%2C+deux%2C+un+mean+in+French" },
+  { french: "Il est presque minuit", answers: ["it is almost midnight", "it's almost midnight"], hint: "Presque means almost", definition: "https://google.com/search?q=what+does+Il+est+presque+minuit+mean+in+French" },
+  { french: "Il reste dix secondes", answers: ["there are ten seconds left"], hint: "Rester means to remain", definition: "https://google.com/search?q=what+does+Il+reste+dix+secondes+mean+in+French" },
+  { french: "Il ne reste que cinq minutes", answers: ["there are only five minutes left"], hint: "Ne reste que means only remains", definition: "https://google.com/search?q=what+does+Il+ne+reste+que+cinq+minutes+mean+in+French" },
+  { french: "Minuit sonne", answers: ["midnight is striking"], hint: "Sonner means to ring or strike", definition: "https://google.com/search?q=what+does+Minuit+sonne+mean+in+French" },
+  { french: "C'est minuit pile", answers: ["it is exactly midnight", "it's exactly midnight"], hint: "Pile means exactly", definition: "https://google.com/search?q=what+does+C%27est+minuit+pile+mean+in+French" },
+  { french: "Plus que quelques secondes", answers: ["only a few seconds left"], hint: "Plus que means only", definition: "https://google.com/search?q=what+does+Plus+que+quelques+secondes+mean+in+French" },
+  { french: "Tout le monde compte à voix haute", answers: ["everyone is counting out loud"], hint: "À voix haute means out loud", definition: "https://google.com/search?q=what+does+Tout+le+monde+compte+%C3%A0+voix+haute+mean+in+French" },
+  { french: "Trois, deux, un, bonne année", answers: ["three two one happy new year"], hint: "The shout at midnight", definition: "https://google.com/search?q=what+does+Trois%2C+deux%2C+un%2C+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "L'horloge sonne les douze coups", answers: ["the clock strikes twelve"], hint: "Les douze coups are the twelve strokes", definition: "https://google.com/search?q=what+does+L%27horloge+sonne+les+douze+coups+mean+in+French" },
+  { french: "Nous attendons minuit", answers: ["we are waiting for midnight", "we're waiting for midnight"], hint: "Attendre means to wait", definition: "https://google.com/search?q=what+does+Nous+attendons+minuit+mean+in+French" },
+  { french: "On regarde le compte à rebours à la télé", answers: ["we are watching the countdown on tv", "we're watching the countdown on tv"], hint: "On often replaces nous", definition: "https://google.com/search?q=what+does+On+regarde+le+compte+%C3%A0+rebours+%C3%A0+la+t%C3%A9l%C3%A9+mean+in+French" },
+  { french: "Il est vingt-trois heures cinquante-neuf", answers: ["it is eleven fifty-nine pm", "it's eleven fifty-nine pm"], hint: "23:59 in 24-hour time", definition: "https://google.com/search?q=what+does+Il+est+vingt-trois+heures+cinquante-neuf+mean+in+French" },
+  { french: "Le temps passe vite", answers: ["time passes quickly"], hint: "Vite means quickly", definition: "https://google.com/search?q=what+does+Le+temps+passe+vite+mean+in+French" },
+  { french: "Plus qu'une minute avant la nouvelle année", answers: ["only one minute until the new year"], hint: "Avant means before", definition: "https://google.com/search?q=what+does+Plus+qu%27une+minute+avant+la+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "Tout le monde est prêt pour minuit", answers: ["everyone is ready for midnight"], hint: "Prêt means ready", definition: "https://google.com/search?q=what+does+Tout+le+monde+est+pr%C3%AAt+pour+minuit+mean+in+French" },
+  { french: "Les douze coups de minuit", answers: ["the twelve strokes of midnight"], hint: "A set phrase for midnight", definition: "https://google.com/search?q=what+does+Les+douze+coups+de+minuit+mean+in+French" },
+  { french: "La balle descend sur la place", answers: ["the ball is dropping in the square"], hint: "Descendre means to go down", definition: "https://google.com/search?q=what+does+La+balle+descend+sur+la+place+mean+in+French" },
+  { french: "Attendez le décompte", answers: ["wait for the countdown"], hint: "Imperative of attendre", definition: "https://google.com/search?q=what+does+Attendez+le+d%C3%A9compte+mean+in+French" },
+  { french: "Le décompte final commence", answers: ["the final countdown begins"], hint: "Final is the same in both languages", definition: "https://google.com/search?q=what+does+Le+d%C3%A9compte+final+commence+mean+in+French" },
+  { french: "On y est presque", answers: ["we are almost there", "we're almost there"], hint: "Y refers to the moment", definition: "https://google.com/search?q=what+does+On+y+est+presque+mean+in+French" },
+  { french: "C'est l'heure", answers: ["it is time", "it's time"], hint: "L'heure means the hour or time", definition: "https://google.com/search?q=what+does+C%27est+l%27heure+mean+in+French" },
+  { french: "Il est minuit passé", answers: ["it is just past midnight", "it's just past midnight"], hint: "Passé means past", definition: "https://google.com/search?q=what+does+Il+est+minuit+pass%C3%A9+mean+in+French" },
+  { french: "Nous voilà en nouvelle année", answers: ["here we are in the new year", "here we're in the new year"], hint: "Nous voilà means here we are", definition: "https://google.com/search?q=what+does+Nous+voil%C3%A0+en+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "L'année vient de commencer", answers: ["the year has just begun"], hint: "Venir de + infinitive means to have just", definition: "https://google.com/search?q=what+does+L%27ann%C3%A9e+vient+de+commencer+mean+in+French" },
+  { french: "Une nouvelle année vient de naître", answers: ["a new year has just been born"], hint: "Naître means to be born", definition: "https://google.com/search?q=what+does+Une+nouvelle+ann%C3%A9e+vient+de+na%C3%AEtre+mean+in+French" },
+  { french: "Je prends de bonnes résolutions", answers: ["i am making good resolutions", "i'm making good resolutions"], hint: "Prendre une résolution means to make a resolution", definition: "https://google.com/search?q=what+does+Je+prends+de+bonnes+r%C3%A9solutions+mean+in+French" },
+  { french: "Cette année, j'arrête de fumer", answers: ["this year i am quitting smoking", "this year i'm quitting smoking"], hint: "Arrêter de + infinitive means to stop", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e%2C+j%27arr%C3%AAte+de+fumer+mean+in+French" },
+  { french: "Je vais faire plus de sport", answers: ["i am going to exercise more", "i'm going to exercise more"], hint: "Aller + infinitive is the near future", definition: "https://google.com/search?q=what+does+Je+vais+faire+plus+de+sport+mean+in+French" },
+  { french: "Je vais manger plus sainement", answers: ["i am going to eat more healthily", "i'm going to eat more healthily"], hint: "Sainement means healthily", definition: "https://google.com/search?q=what+does+Je+vais+manger+plus+sainement+mean+in+French" },
+  { french: "Je veux apprendre le français", answers: ["i want to learn french"], hint: "Vouloir + infinitive", definition: "https://google.com/search?q=what+does+Je+veux+apprendre+le+fran%C3%A7ais+mean+in+French" },
+  { french: "Je vais lire un livre par mois", answers: ["i am going to read a book a month", "i'm going to read a book a month"], hint: "Par mois means per month", definition: "https://google.com/search?q=what+does+Je+vais+lire+un+livre+par+mois+mean+in+French" },
+  { french: "Je vais dormir plus tôt", answers: ["i am going to sleep earlier", "i'm going to sleep earlier"], hint: "Plus tôt means earlier", definition: "https://google.com/search?q=what+does+Je+vais+dormir+plus+t%C3%B4t+mean+in+French" },
+  { french: "Je vais boire plus d'eau", answers: ["i am going to drink more water", "i'm going to drink more water"], hint: "Plus de means more of", definition: "https://google.com/search?q=what+does+Je+vais+boire+plus+d%27eau+mean+in+French" },
+  { french: "Je veux voyager davantage", answers: ["i want to travel more"], hint: "Davantage means more", definition: "https://google.com/search?q=what+does+Je+veux+voyager+davantage+mean+in+French" },
+  { french: "Je veux économiser de l'argent", answers: ["i want to save money"], hint: "Économiser means to save", definition: "https://google.com/search?q=what+does+Je+veux+%C3%A9conomiser+de+l%27argent+mean+in+French" },
+  { french: "Je vais passer plus de temps avec ma famille", answers: ["i am going to spend more time with my family", "i'm going to spend more time with my family"], hint: "Passer du temps means to spend time", definition: "https://google.com/search?q=what+does+Je+vais+passer+plus+de+temps+avec+ma+famille+mean+in+French" },
+  { french: "Je vais arrêter de procrastiner", answers: ["i am going to stop procrastinating", "i'm going to stop procrastinating"], hint: "Arrêter de + infinitive", definition: "https://google.com/search?q=what+does+Je+vais+arr%C3%AAter+de+procrastiner+mean+in+French" },
+  { french: "Cette année, je change de vie", answers: ["this year i am changing my life", "this year i'm changing my life"], hint: "Changer de takes no article", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e%2C+je+change+de+vie+mean+in+French" },
+  { french: "Je me suis fixé des objectifs", answers: ["i have set goals for myself", "i've set goals for myself"], hint: "Se fixer des objectifs means to set goals", definition: "https://google.com/search?q=what+does+Je+me+suis+fix%C3%A9+des+objectifs+mean+in+French" },
+  { french: "Mon objectif est de courir un marathon", answers: ["my goal is to run a marathon"], hint: "Courir means to run", definition: "https://google.com/search?q=what+does+Mon+objectif+est+de+courir+un+marathon+mean+in+French" },
+  { french: "Je veux être en meilleure santé", answers: ["i want to be in better health"], hint: "Meilleure agrees with santé", definition: "https://google.com/search?q=what+does+Je+veux+%C3%AAtre+en+meilleure+sant%C3%A9+mean+in+French" },
+  { french: "Je vais me coucher avant minuit", answers: ["i am going to go to bed before midnight", "i'm going to go to bed before midnight"], hint: "Se coucher means to go to bed", definition: "https://google.com/search?q=what+does+Je+vais+me+coucher+avant+minuit+mean+in+French" },
+  { french: "Je vais passer moins de temps sur mon téléphone", answers: ["i am going to spend less time on my phone", "i'm going to spend less time on my phone"], hint: "Moins de means less", definition: "https://google.com/search?q=what+does+Je+vais+passer+moins+de+temps+sur+mon+t%C3%A9l%C3%A9phone+mean+in+French" },
+  { french: "Je veux trouver un nouvel emploi", answers: ["i want to find a new job"], hint: "Nouvel is used before a vowel sound", definition: "https://google.com/search?q=what+does+Je+veux+trouver+un+nouvel+emploi+mean+in+French" },
+  { french: "Je vais me remettre au sport", answers: ["i am going to get back into sports", "i'm going to get back into sports"], hint: "Se remettre à means to get back to", definition: "https://google.com/search?q=what+does+Je+vais+me+remettre+au+sport+mean+in+French" },
+  { french: "Je vais apprendre à jouer de la guitare", answers: ["i am going to learn to play the guitar", "i'm going to learn to play the guitar"], hint: "Jouer de for instruments", definition: "https://google.com/search?q=what+does+Je+vais+apprendre+%C3%A0+jouer+de+la+guitare+mean+in+French" },
+  { french: "Je tiendrai mes résolutions cette fois", answers: ["i will keep my resolutions this time", "i'll keep my resolutions this time"], hint: "Tiendrai is future of tenir", definition: "https://google.com/search?q=what+does+Je+tiendrai+mes+r%C3%A9solutions+cette+fois+mean+in+French" },
+  { french: "Je n'abandonnerai pas", answers: ["i will not give up", "i'll not give up"], hint: "Abandonner means to give up", definition: "https://google.com/search?q=what+does+Je+n%27abandonnerai+pas+mean+in+French" },
+  { french: "Je vais commencer un régime", answers: ["i am going to start a diet", "i'm going to start a diet"], hint: "Un régime means a diet", definition: "https://google.com/search?q=what+does+Je+vais+commencer+un+r%C3%A9gime+mean+in+French" },
+  { french: "Je vais être plus patient", answers: ["i am going to be more patient", "i'm going to be more patient"], hint: "Patient is masculine here", definition: "https://google.com/search?q=what+does+Je+vais+%C3%AAtre+plus+patient+mean+in+French" },
+  { french: "Je vais prendre soin de moi", answers: ["i am going to take care of myself", "i'm going to take care of myself"], hint: "Prendre soin de means to take care of", definition: "https://google.com/search?q=what+does+Je+vais+prendre+soin+de+moi+mean+in+French" },
+  { french: "Cette année sera la bonne", answers: ["this year will be the one"], hint: "Literally \"this year will be the good one\"", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e+sera+la+bonne+mean+in+French" },
+  { french: "Je me promets de ne plus mentir", answers: ["i promise myself not to lie anymore"], hint: "Ne plus means no longer", definition: "https://google.com/search?q=what+does+Je+me+promets+de+ne+plus+mentir+mean+in+French" },
+  { french: "Je vais enfin ranger ma chambre", answers: ["i am finally going to tidy my room", "i'm finally going to tidy my room"], hint: "Ranger means to tidy", definition: "https://google.com/search?q=what+does+Je+vais+enfin+ranger+ma+chambre+mean+in+French" },
+  { french: "Quelle est ta résolution", answers: ["what is your resolution", "what's your resolution"], hint: "Quelle agrees with résolution", definition: "https://google.com/search?q=what+does+Quelle+est+ta+r%C3%A9solution+mean+in+French" },
+  { french: "Quelles sont tes bonnes résolutions", answers: ["what are your good resolutions"], hint: "Quelles is feminine plural", definition: "https://google.com/search?q=what+does+Quelles+sont+tes+bonnes+r%C3%A9solutions+mean+in+French" },
+  { french: "As-tu pris de bonnes résolutions", answers: ["have you made any good resolutions"], hint: "Passé composé with avoir", definition: "https://google.com/search?q=what+does+As-tu+pris+de+bonnes+r%C3%A9solutions+mean+in+French" },
+  { french: "Les résolutions ne durent jamais longtemps", answers: ["resolutions never last long"], hint: "Durer means to last", definition: "https://google.com/search?q=what+does+Les+r%C3%A9solutions+ne+durent+jamais+longtemps+mean+in+French" },
+  { french: "On fait la fête ce soir", answers: ["we are partying tonight", "we're partying tonight"], hint: "Faire la fête means to party", definition: "https://google.com/search?q=what+does+On+fait+la+f%C3%AAte+ce+soir+mean+in+French" },
+  { french: "Nous organisons une soirée", answers: ["we are hosting a party", "we're hosting a party"], hint: "Organiser means to organize", definition: "https://google.com/search?q=what+does+Nous+organisons+une+soir%C3%A9e+mean+in+French" },
+  { french: "La fête commence à vingt heures", answers: ["the party starts at eight pm"], hint: "Commencer à means to start at", definition: "https://google.com/search?q=what+does+La+f%C3%AAte+commence+%C3%A0+vingt+heures+mean+in+French" },
+  { french: "Qui apporte le gâteau", answers: ["who is bringing the cake", "who's bringing the cake"], hint: "Apporter means to bring", definition: "https://google.com/search?q=what+does+Qui+apporte+le+g%C3%A2teau+mean+in+French" },
+  { french: "J'apporte une bouteille de champagne", answers: ["i am bringing a bottle of champagne", "i'm bringing a bottle of champagne"], hint: "Une bouteille is feminine", definition: "https://google.com/search?q=what+does+J%27apporte+une+bouteille+de+champagne+mean+in+French" },
+  { french: "Le champagne est au frais", answers: ["the champagne is chilled"], hint: "Au frais means in the cool", definition: "https://google.com/search?q=what+does+Le+champagne+est+au+frais+mean+in+French" },
+  { french: "Trinquons à la nouvelle année", answers: ["let's toast to the new year"], hint: "Trinquer means to clink glasses", definition: "https://google.com/search?q=what+does+Trinquons+%C3%A0+la+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "À votre santé", answers: ["to your health"], hint: "A classic toast", definition: "https://google.com/search?q=what+does+%C3%80+votre+sant%C3%A9+mean+in+French" },
+  { french: "À la tienne", answers: ["cheers"], hint: "Said to one person informally", definition: "https://google.com/search?q=what+does+%C3%80+la+tienne+mean+in+French" },
+  { french: "Santé", answers: ["cheers"], hint: "Literally \"health\"", definition: "https://google.com/search?q=what+does+Sant%C3%A9+mean+in+French" },
+  { french: "Levons nos verres", answers: ["let's raise our glasses"], hint: "Lever means to raise", definition: "https://google.com/search?q=what+does+Levons+nos+verres+mean+in+French" },
+  { french: "Je lève mon verre à l'année qui commence", answers: ["i raise my glass to the year that is beginning"], hint: "Qui commence is a relative clause", definition: "https://google.com/search?q=what+does+Je+l%C3%A8ve+mon+verre+%C3%A0+l%27ann%C3%A9e+qui+commence+mean+in+French" },
+  { french: "Qui veut du champagne", answers: ["who wants some champagne"], hint: "Du is a partitive article", definition: "https://google.com/search?q=what+does+Qui+veut+du+champagne+mean+in+French" },
+  { french: "Je prendrais un verre de vin", answers: ["i would have a glass of wine"], hint: "Conditional of prendre", definition: "https://google.com/search?q=what+does+Je+prendrais+un+verre+de+vin+mean+in+French" },
+  { french: "Le repas du réveillon est prêt", answers: ["the new year's eve dinner is ready"], hint: "Le réveillon is the festive eve meal", definition: "https://google.com/search?q=what+does+Le+repas+du+r%C3%A9veillon+est+pr%C3%AAt+mean+in+French" },
+  { french: "Au menu ce soir, du foie gras", answers: ["on the menu tonight foie gras"], hint: "Au menu means on the menu", definition: "https://google.com/search?q=what+does+Au+menu+ce+soir%2C+du+foie+gras+mean+in+French" },
+  { french: "Nous mangeons des huîtres", answers: ["we are eating oysters", "we're eating oysters"], hint: "Huître has a circumflex", definition: "https://google.com/search?q=what+does+Nous+mangeons+des+hu%C3%AEtres+mean+in+French" },
+  { french: "Il y a du saumon fumé", answers: ["there is smoked salmon", "there's smoked salmon"], hint: "Fumé means smoked", definition: "https://google.com/search?q=what+does+Il+y+a+du+saumon+fum%C3%A9+mean+in+French" },
+  { french: "Le dessert est une bûche glacée", answers: ["dessert is an ice cream log cake"], hint: "Une bûche means a log", definition: "https://google.com/search?q=what+does+Le+dessert+est+une+b%C3%BBche+glac%C3%A9e+mean+in+French" },
+  { french: "Servez-vous", answers: ["help yourselves"], hint: "Imperative of se servir", definition: "https://google.com/search?q=what+does+Servez-vous+mean+in+French" },
+  { french: "Reprenez un peu de gâteau", answers: ["have a little more cake"], hint: "Reprendre means to have more", definition: "https://google.com/search?q=what+does+Reprenez+un+peu+de+g%C3%A2teau+mean+in+French" },
+  { french: "Je n'ai plus faim", answers: ["i am not hungry anymore", "i'm not hungry anymore"], hint: "Ne plus means no longer", definition: "https://google.com/search?q=what+does+Je+n%27ai+plus+faim+mean+in+French" },
+  { french: "J'ai trop mangé", answers: ["i ate too much"], hint: "Passé composé of manger", definition: "https://google.com/search?q=what+does+J%27ai+trop+mang%C3%A9+mean+in+French" },
+  { french: "Qui a fait ce gâteau", answers: ["who made this cake"], hint: "Passé composé of faire", definition: "https://google.com/search?q=what+does+Qui+a+fait+ce+g%C3%A2teau+mean+in+French" },
+  { french: "Les canapés sont délicieux", answers: ["the canapés are delicious"], hint: "Délicieux means delicious", definition: "https://google.com/search?q=what+does+Les+canap%C3%A9s+sont+d%C3%A9licieux+mean+in+French" },
+  { french: "La musique est trop forte", answers: ["the music is too loud"], hint: "Fort means loud or strong", definition: "https://google.com/search?q=what+does+La+musique+est+trop+forte+mean+in+French" },
+  { french: "Mettez de la musique", answers: ["put some music on"], hint: "Mettre means to put", definition: "https://google.com/search?q=what+does+Mettez+de+la+musique+mean+in+French" },
+  { french: "On danse toute la nuit", answers: ["we are dancing all night", "we're dancing all night"], hint: "Toute la nuit means all night", definition: "https://google.com/search?q=what+does+On+danse+toute+la+nuit+mean+in+French" },
+  { french: "Allons danser", answers: ["let's go dance"], hint: "Nous form of aller in the imperative", definition: "https://google.com/search?q=what+does+Allons+danser+mean+in+French" },
+  { french: "Tu veux danser avec moi", answers: ["do you want to dance with me"], hint: "Avec moi means with me", definition: "https://google.com/search?q=what+does+Tu+veux+danser+avec+moi+mean+in+French" },
+  { french: "Quelle belle soirée", answers: ["what a lovely evening"], hint: "Quelle belle is an exclamation", definition: "https://google.com/search?q=what+does+Quelle+belle+soir%C3%A9e+mean+in+French" },
+  { french: "Les invités arrivent", answers: ["the guests are arriving"], hint: "Invité means guest", definition: "https://google.com/search?q=what+does+Les+invit%C3%A9s+arrivent+mean+in+French" },
+  { french: "Les feux d'artifice sont magnifiques", answers: ["the fireworks are magnificent"], hint: "Feux d'artifice means fireworks", definition: "https://google.com/search?q=what+does+Les+feux+d%27artifice+sont+magnifiques+mean+in+French" },
+  { french: "Regarde le ciel", answers: ["look at the sky"], hint: "Imperative of regarder", definition: "https://google.com/search?q=what+does+Regarde+le+ciel+mean+in+French" },
+  { french: "Quel beau feu d'artifice", answers: ["what a beautiful firework"], hint: "Quel agrees with feu", definition: "https://google.com/search?q=what+does+Quel+beau+feu+d%27artifice+mean+in+French" },
+  { french: "Le ciel est plein d'étoiles", answers: ["the sky is full of stars"], hint: "Une étoile is a star", definition: "https://google.com/search?q=what+does+Le+ciel+est+plein+d%27%C3%A9toiles+mean+in+French" },
+  { french: "Ça explose de partout", answers: ["it is exploding everywhere", "it's exploding everywhere"], hint: "De partout means from everywhere", definition: "https://google.com/search?q=what+does+%C3%87a+explose+de+partout+mean+in+French" },
+  { french: "Les enfants adorent les pétards", answers: ["children love firecrackers"], hint: "Un pétard is a firecracker", definition: "https://google.com/search?q=what+does+Les+enfants+adorent+les+p%C3%A9tards+mean+in+French" },
+  { french: "Attention aux pétards", answers: ["watch out for the firecrackers"], hint: "Attention à means beware of", definition: "https://google.com/search?q=what+does+Attention+aux+p%C3%A9tards+mean+in+French" },
+  { french: "Les confettis tombent du plafond", answers: ["confetti is falling from the ceiling"], hint: "Le plafond is the ceiling", definition: "https://google.com/search?q=what+does+Les+confettis+tombent+du+plafond+mean+in+French" },
+  { french: "Mets ton chapeau de fête", answers: ["put on your party hat"], hint: "Un chapeau is a hat", definition: "https://google.com/search?q=what+does+Mets+ton+chapeau+de+f%C3%AAte+mean+in+French" },
+  { french: "Je souffle dans le mirliton", answers: ["i am blowing the party horn", "i'm blowing the party horn"], hint: "Un mirliton is a noisemaker", definition: "https://google.com/search?q=what+does+Je+souffle+dans+le+mirliton+mean+in+French" },
+  { french: "Il y a des serpentins partout", answers: ["there are streamers everywhere"], hint: "Un serpentin is a streamer", definition: "https://google.com/search?q=what+does+Il+y+a+des+serpentins+partout+mean+in+French" },
+  { french: "La salle est décorée de ballons", answers: ["the room is decorated with balloons"], hint: "Décorer de means to decorate with", definition: "https://google.com/search?q=what+does+La+salle+est+d%C3%A9cor%C3%A9e+de+ballons+mean+in+French" },
+  { french: "Les guirlandes brillent", answers: ["the garlands are shining"], hint: "Une guirlande is a string of lights or garland", definition: "https://google.com/search?q=what+does+Les+guirlandes+brillent+mean+in+French" },
+  { french: "Les lumières scintillent", answers: ["the lights are sparkling"], hint: "Scintiller means to sparkle", definition: "https://google.com/search?q=what+does+Les+lumi%C3%A8res+scintillent+mean+in+French" },
+  { french: "La décoration est dorée et argentée", answers: ["the decoration is gold and silver"], hint: "Doré means golden", definition: "https://google.com/search?q=what+does+La+d%C3%A9coration+est+dor%C3%A9e+et+argent%C3%A9e+mean+in+French" },
+  { french: "Les paillettes sont partout", answers: ["there is glitter everywhere", "there's glitter everywhere"], hint: "Une paillette is a sequin or glitter", definition: "https://google.com/search?q=what+does+Les+paillettes+sont+partout+mean+in+French" },
+  { french: "Les gens crient de joie", answers: ["people are shouting for joy"], hint: "Crier means to shout", definition: "https://google.com/search?q=what+does+Les+gens+crient+de+joie+mean+in+French" },
+  { french: "Tout le monde applaudit", answers: ["everyone is applauding"], hint: "Applaudir means to clap", definition: "https://google.com/search?q=what+does+Tout+le+monde+applaudit+mean+in+French" },
+  { french: "Les cloches sonnent", answers: ["the bells are ringing"], hint: "Une cloche is a bell", definition: "https://google.com/search?q=what+does+Les+cloches+sonnent+mean+in+French" },
+  { french: "On entend les klaxons dans la rue", answers: ["we can hear the horns in the street"], hint: "Un klaxon is a car horn", definition: "https://google.com/search?q=what+does+On+entend+les+klaxons+dans+la+rue+mean+in+French" },
+  { french: "La rue est pleine de monde", answers: ["the street is full of people"], hint: "Plein de monde means crowded", definition: "https://google.com/search?q=what+does+La+rue+est+pleine+de+monde+mean+in+French" },
+  { french: "Il y a un grand spectacle au centre-ville", answers: ["there is a big show downtown", "there's a big show downtown"], hint: "Le centre-ville means downtown", definition: "https://google.com/search?q=what+does+Il+y+a+un+grand+spectacle+au+centre-ville+mean+in+French" },
+  { french: "Le feu d'artifice dure vingt minutes", answers: ["the fireworks last twenty minutes"], hint: "Durer means to last", definition: "https://google.com/search?q=what+does+Le+feu+d%27artifice+dure+vingt+minutes+mean+in+French" },
+  { french: "La foule chante", answers: ["the crowd is singing"], hint: "La foule means the crowd", definition: "https://google.com/search?q=what+does+La+foule+chante+mean+in+French" },
+  { french: "Nous chantons tous ensemble", answers: ["we are all singing together", "we're all singing together"], hint: "Ensemble means together", definition: "https://google.com/search?q=what+does+Nous+chantons+tous+ensemble+mean+in+French" },
+  { french: "Cette année a passé trop vite", answers: ["this year went by too fast"], hint: "Passer means to pass", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e+a+pass%C3%A9+trop+vite+mean+in+French" },
+  { french: "Quelle année incroyable", answers: ["what an incredible year"], hint: "Incroyable means incredible", definition: "https://google.com/search?q=what+does+Quelle+ann%C3%A9e+incroyable+mean+in+French" },
+  { french: "Je repense à cette année", answers: ["i am thinking back on this year", "i'm thinking back on this year"], hint: "Repenser à means to think back on", definition: "https://google.com/search?q=what+does+Je+repense+%C3%A0+cette+ann%C3%A9e+mean+in+French" },
+  { french: "L'année dernière était difficile", answers: ["last year was difficult"], hint: "Dernier means last", definition: "https://google.com/search?q=what+does+L%27ann%C3%A9e+derni%C3%A8re+%C3%A9tait+difficile+mean+in+French" },
+  { french: "J'ai appris beaucoup de choses cette année", answers: ["i learned a lot of things this year"], hint: "Appris is the past participle of apprendre", definition: "https://google.com/search?q=what+does+J%27ai+appris+beaucoup+de+choses+cette+ann%C3%A9e+mean+in+French" },
+  { french: "J'ai rencontré des gens formidables", answers: ["i met some great people"], hint: "Rencontrer means to meet", definition: "https://google.com/search?q=what+does+J%27ai+rencontr%C3%A9+des+gens+formidables+mean+in+French" },
+  { french: "Cette année, j'ai beaucoup voyagé", answers: ["this year i traveled a lot"], hint: "Voyager is a regular -er verb", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e%2C+j%27ai+beaucoup+voyag%C3%A9+mean+in+French" },
+  { french: "J'ai changé de travail cette année", answers: ["i changed jobs this year"], hint: "Changer de means to change", definition: "https://google.com/search?q=what+does+J%27ai+chang%C3%A9+de+travail+cette+ann%C3%A9e+mean+in+French" },
+  { french: "Nous avons déménagé en juin", answers: ["we moved in june"], hint: "Déménager means to move house", definition: "https://google.com/search?q=what+does+Nous+avons+d%C3%A9m%C3%A9nag%C3%A9+en+juin+mean+in+French" },
+  { french: "Mon plus beau souvenir de l'année", answers: ["my best memory of the year"], hint: "Un souvenir is a memory", definition: "https://google.com/search?q=what+does+Mon+plus+beau+souvenir+de+l%27ann%C3%A9e+mean+in+French" },
+  { french: "Ce fut une année riche en émotions", answers: ["it was a year rich in emotions"], hint: "Fut is the passé simple of être", definition: "https://google.com/search?q=what+does+Ce+fut+une+ann%C3%A9e+riche+en+%C3%A9motions+mean+in+French" },
+  { french: "C'était une année exceptionnelle", answers: ["it was an exceptional year"], hint: "Imparfait of être", definition: "https://google.com/search?q=what+does+C%27%C3%A9tait+une+ann%C3%A9e+exceptionnelle+mean+in+French" },
+  { french: "Quelle a été ta meilleure surprise", answers: ["what was your best surprise"], hint: "Passé composé of être", definition: "https://google.com/search?q=what+does+Quelle+a+%C3%A9t%C3%A9+ta+meilleure+surprise+mean+in+French" },
+  { french: "Je suis fier de moi", answers: ["i am proud of myself", "i'm proud of myself"], hint: "Fier means proud", definition: "https://google.com/search?q=what+does+Je+suis+fier+de+moi+mean+in+French" },
+  { french: "Je tourne la page", answers: ["i am turning the page", "i'm turning the page"], hint: "Tourner la page means to move on", definition: "https://google.com/search?q=what+does+Je+tourne+la+page+mean+in+French" },
+  { french: "Adieu l'ancienne année", answers: ["goodbye old year"], hint: "Ancien before a noun means former", definition: "https://google.com/search?q=what+does+Adieu+l%27ancienne+ann%C3%A9e+mean+in+French" },
+  { french: "Je laisse le passé derrière moi", answers: ["i am leaving the past behind me", "i'm leaving the past behind me"], hint: "Derrière means behind", definition: "https://google.com/search?q=what+does+Je+laisse+le+pass%C3%A9+derri%C3%A8re+moi+mean+in+French" },
+  { french: "Un an de plus", answers: ["one more year"], hint: "De plus means more", definition: "https://google.com/search?q=what+does+Un+an+de+plus+mean+in+French" },
+  { french: "J'ai un an de plus", answers: ["i am a year older", "i'm a year older"], hint: "Avoir un an de plus", definition: "https://google.com/search?q=what+does+J%27ai+un+an+de+plus+mean+in+French" },
+  { french: "Les mois ont filé", answers: ["the months flew by"], hint: "Filer means to fly by", definition: "https://google.com/search?q=what+does+Les+mois+ont+fil%C3%A9+mean+in+French" },
+  { french: "C'était la meilleure année de ma vie", answers: ["it was the best year of my life"], hint: "Superlative with la meilleure", definition: "https://google.com/search?q=what+does+C%27%C3%A9tait+la+meilleure+ann%C3%A9e+de+ma+vie+mean+in+French" },
+  { french: "Qu'est-ce que tu retiens de cette année", answers: ["what do you take away from this year"], hint: "Retenir means to retain", definition: "https://google.com/search?q=what+does+Qu%27est-ce+que+tu+retiens+de+cette+ann%C3%A9e+mean+in+French" },
+  { french: "Je garde de beaux souvenirs", answers: ["i am keeping beautiful memories", "i'm keeping beautiful memories"], hint: "Garder means to keep", definition: "https://google.com/search?q=what+does+Je+garde+de+beaux+souvenirs+mean+in+French" },
+  { french: "Tout a changé en douze mois", answers: ["everything changed in twelve months"], hint: "Douze mois means twelve months", definition: "https://google.com/search?q=what+does+Tout+a+chang%C3%A9+en+douze+mois+mean+in+French" },
+  { french: "Le premier janvier est un jour férié", answers: ["the first of january is a public holiday"], hint: "Férié means a public holiday", definition: "https://google.com/search?q=what+does+Le+premier+janvier+est+un+jour+f%C3%A9ri%C3%A9+mean+in+French" },
+  { french: "Le Jour de l'An", answers: ["new year's day"], hint: "Literally \"day of the year\"", definition: "https://google.com/search?q=what+does+Le+Jour+de+l%27An+mean+in+French" },
+  { french: "Le réveillon du Nouvel An", answers: ["new year's eve"], hint: "Réveillon comes from réveiller", definition: "https://google.com/search?q=what+does+Le+r%C3%A9veillon+du+Nouvel+An+mean+in+French" },
+  { french: "La Saint-Sylvestre", answers: ["new year's eve"], hint: "The saint's day for December 31", definition: "https://google.com/search?q=what+does+La+Saint-Sylvestre+mean+in+French" },
+  { french: "Nous fêtons le réveillon en famille", answers: ["we celebrate new year's eve with family"], hint: "Fêter means to celebrate", definition: "https://google.com/search?q=what+does+Nous+f%C3%AAtons+le+r%C3%A9veillon+en+famille+mean+in+French" },
+  { french: "Les grands-parents nous rendent visite", answers: ["the grandparents are visiting us"], hint: "Rendre visite à means to visit someone", definition: "https://google.com/search?q=what+does+Les+grands-parents+nous+rendent+visite+mean+in+French" },
+  { french: "On se fait la bise à minuit", answers: ["we kiss each other on the cheek at midnight"], hint: "La bise is the cheek kiss", definition: "https://google.com/search?q=what+does+On+se+fait+la+bise+%C3%A0+minuit+mean+in+French" },
+  { french: "On s'embrasse à minuit", answers: ["we kiss each other at midnight"], hint: "S'embrasser means to kiss", definition: "https://google.com/search?q=what+does+On+s%27embrasse+%C3%A0+minuit+mean+in+French" },
+  { french: "Je reçois mes étrennes", answers: ["i am getting my new year's gift", "i'm getting my new year's gift"], hint: "Les étrennes are new year's gifts", definition: "https://google.com/search?q=what+does+Je+re%C3%A7ois+mes+%C3%A9trennes+mean+in+French" },
+  { french: "Les enfants reçoivent des étrennes", answers: ["the children receive new year's gifts"], hint: "Recevoir means to receive", definition: "https://google.com/search?q=what+does+Les+enfants+re%C3%A7oivent+des+%C3%A9trennes+mean+in+French" },
+  { french: "Papa raconte des blagues", answers: ["dad tells jokes"], hint: "Une blague is a joke", definition: "https://google.com/search?q=what+does+Papa+raconte+des+blagues+mean+in+French" },
+  { french: "Maman prépare le repas depuis ce matin", answers: ["mom has been preparing the meal since this morning"], hint: "Depuis means since", definition: "https://google.com/search?q=what+does+Maman+pr%C3%A9pare+le+repas+depuis+ce+matin+mean+in+French" },
+  { french: "On appelle ses amis pour leur souhaiter une bonne année", answers: ["we call our friends to wish them a happy new year"], hint: "Leur is an indirect object pronoun", definition: "https://google.com/search?q=what+does+On+appelle+ses+amis+pour+leur+souhaiter+une+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "J'envoie des cartes de vœux", answers: ["i am sending greeting cards", "i'm sending greeting cards"], hint: "Une carte de vœux is a greeting card", definition: "https://google.com/search?q=what+does+J%27envoie+des+cartes+de+v%C5%93ux+mean+in+French" },
+  { french: "J'ai reçu une carte de ma tante", answers: ["i received a card from my aunt"], hint: "Reçu is the past participle of recevoir", definition: "https://google.com/search?q=what+does+J%27ai+re%C3%A7u+une+carte+de+ma+tante+mean+in+French" },
+  { french: "Nous rendons visite à nos voisins", answers: ["we are visiting our neighbours", "we're visiting our neighbours"], hint: "Un voisin is a neighbour", definition: "https://google.com/search?q=what+does+Nous+rendons+visite+%C3%A0+nos+voisins+mean+in+French" },
+  { french: "La famille se réunit autour de la table", answers: ["the family gathers around the table"], hint: "Se réunir means to gather", definition: "https://google.com/search?q=what+does+La+famille+se+r%C3%A9unit+autour+de+la+table+mean+in+French" },
+  { french: "Tout le monde est de bonne humeur", answers: ["everyone is in a good mood"], hint: "De bonne humeur means in a good mood", definition: "https://google.com/search?q=what+does+Tout+le+monde+est+de+bonne+humeur+mean+in+French" },
+  { french: "Nous jouons aux cartes", answers: ["we are playing cards", "we're playing cards"], hint: "Jouer à for games", definition: "https://google.com/search?q=what+does+Nous+jouons+aux+cartes+mean+in+French" },
+  { french: "On joue à des jeux de société", answers: ["we are playing board games", "we're playing board games"], hint: "Un jeu de société is a board game", definition: "https://google.com/search?q=what+does+On+joue+%C3%A0+des+jeux+de+soci%C3%A9t%C3%A9+mean+in+French" },
+  { french: "Nous regardons un film en famille", answers: ["we are watching a movie as a family", "we're watching a movie as a family"], hint: "En famille means as a family", definition: "https://google.com/search?q=what+does+Nous+regardons+un+film+en+famille+mean+in+French" },
+  { french: "Les enfants restent debout jusqu'à minuit", answers: ["the children are staying up until midnight"], hint: "Rester debout means to stay up", definition: "https://google.com/search?q=what+does+Les+enfants+restent+debout+jusqu%27%C3%A0+minuit+mean+in+French" },
+  { french: "Le petit s'est endormi sur le canapé", answers: ["the little one fell asleep on the sofa"], hint: "S'endormir means to fall asleep", definition: "https://google.com/search?q=what+does+Le+petit+s%27est+endormi+sur+le+canap%C3%A9+mean+in+French" },
+  { french: "Au Québec, on fête le Nouvel An avec des amis", answers: ["in quebec we celebrate new year's with friends"], hint: "Au Québec, not en Québec", definition: "https://google.com/search?q=what+does+Au+Qu%C3%A9bec%2C+on+f%C3%AAte+le+Nouvel+An+avec+des+amis+mean+in+French" },
+  { french: "On mange de la tourtière", answers: ["we are eating tourtière", "we're eating tourtière"], hint: "A traditional Québécois meat pie", definition: "https://google.com/search?q=what+does+On+mange+de+la+tourti%C3%A8re+mean+in+French" },
+  { french: "Les Français mangent des lentilles pour avoir de la chance", answers: ["the french eat lentils for good luck"], hint: "Une lentille is a lentil", definition: "https://google.com/search?q=what+does+Les+Fran%C3%A7ais+mangent+des+lentilles+pour+avoir+de+la+chance+mean+in+French" },
+  { french: "Il faut manger douze grains de raisin", answers: ["you have to eat twelve grapes"], hint: "Un grain de raisin is a grape", definition: "https://google.com/search?q=what+does+Il+faut+manger+douze+grains+de+raisin+mean+in+French" },
+  { french: "On porte des vêtements neufs", answers: ["we wear new clothes"], hint: "Neuf means brand new", definition: "https://google.com/search?q=what+does+On+porte+des+v%C3%AAtements+neufs+mean+in+French" },
+  { french: "Il faut embrasser quelqu'un à minuit", answers: ["you have to kiss someone at midnight"], hint: "Il faut means it is necessary", definition: "https://google.com/search?q=what+does+Il+faut+embrasser+quelqu%27un+%C3%A0+minuit+mean+in+French" },
+  { french: "Il faut commencer l'année du bon pied", answers: ["you have to start the year on the right foot"], hint: "Du bon pied means on the right foot", definition: "https://google.com/search?q=what+does+Il+faut+commencer+l%27ann%C3%A9e+du+bon+pied+mean+in+French" },
+  { french: "Le premier de l'an, on rend visite à la famille", answers: ["on new year's day we visit family"], hint: "Le premier de l'an is a name for Jan 1", definition: "https://google.com/search?q=what+does+Le+premier+de+l%27an%2C+on+rend+visite+%C3%A0+la+famille+mean+in+French" },
+  { french: "Je rentre tard", answers: ["i am coming home late", "i'm coming home late"], hint: "Rentrer means to go home", definition: "https://google.com/search?q=what+does+Je+rentre+tard+mean+in+French" },
+  { french: "Je suis très fatigué", answers: ["i am very tired", "i'm very tired"], hint: "Fatigué means tired", definition: "https://google.com/search?q=what+does+Je+suis+tr%C3%A8s+fatigu%C3%A9+mean+in+French" },
+  { french: "J'ai mal à la tête", answers: ["i have a headache", "i've a headache"], hint: "Avoir mal à means to hurt", definition: "https://google.com/search?q=what+does+J%27ai+mal+%C3%A0+la+t%C3%AAte+mean+in+French" },
+  { french: "Je ne me sens pas bien", answers: ["i do not feel well", "i don't feel well"], hint: "Se sentir means to feel", definition: "https://google.com/search?q=what+does+Je+ne+me+sens+pas+bien+mean+in+French" },
+  { french: "J'ai la gueule de bois", answers: ["i have a hangover", "i've a hangover"], hint: "Informal: literally \"wooden mouth\"", definition: "https://google.com/search?q=what+does+J%27ai+la+gueule+de+bois+mean+in+French" },
+  { french: "J'ai besoin de dormir", answers: ["i need to sleep"], hint: "Avoir besoin de means to need", definition: "https://google.com/search?q=what+does+J%27ai+besoin+de+dormir+mean+in+French" },
+  { french: "Je dors toute la journée", answers: ["i am sleeping all day", "i'm sleeping all day"], hint: "Toute la journée means all day", definition: "https://google.com/search?q=what+does+Je+dors+toute+la+journ%C3%A9e+mean+in+French" },
+  { french: "Il fait très froid dehors", answers: ["it is very cold outside", "it's very cold outside"], hint: "Dehors means outside", definition: "https://google.com/search?q=what+does+Il+fait+tr%C3%A8s+froid+dehors+mean+in+French" },
+  { french: "Il neige ce soir", answers: ["it is snowing tonight", "it's snowing tonight"], hint: "Il neige is an impersonal verb", definition: "https://google.com/search?q=what+does+Il+neige+ce+soir+mean+in+French" },
+  { french: "La neige tombe doucement", answers: ["the snow is falling gently"], hint: "Doucement means gently", definition: "https://google.com/search?q=what+does+La+neige+tombe+doucement+mean+in+French" },
+  { french: "Il y a de la glace sur la route", answers: ["there is ice on the road", "there's ice on the road"], hint: "La glace means ice", definition: "https://google.com/search?q=what+does+Il+y+a+de+la+glace+sur+la+route+mean+in+French" },
+  { french: "Mets ton manteau et ton bonnet", answers: ["put on your coat and your hat"], hint: "Un bonnet is a knit hat", definition: "https://google.com/search?q=what+does+Mets+ton+manteau+et+ton+bonnet+mean+in+French" },
+  { french: "N'oublie pas ton écharpe", answers: ["don't forget your scarf"], hint: "Une écharpe is a scarf", definition: "https://google.com/search?q=what+does+N%27oublie+pas+ton+%C3%A9charpe+mean+in+French" },
+  { french: "Il fait moins vingt degrés", answers: ["it is minus twenty degrees", "it's minus twenty degrees"], hint: "Moins means minus", definition: "https://google.com/search?q=what+does+Il+fait+moins+vingt+degr%C3%A9s+mean+in+French" },
+  { french: "Il fait nuit noire", answers: ["it is pitch dark", "it's pitch dark"], hint: "Literally \"black night\"", definition: "https://google.com/search?q=what+does+Il+fait+nuit+noire+mean+in+French" },
+  { french: "La lune est pleine", answers: ["the moon is full"], hint: "Plein means full", definition: "https://google.com/search?q=what+does+La+lune+est+pleine+mean+in+French" },
+  { french: "Les étoiles brillent dans le ciel", answers: ["the stars are shining in the sky"], hint: "Briller means to shine", definition: "https://google.com/search?q=what+does+Les+%C3%A9toiles+brillent+dans+le+ciel+mean+in+French" },
+  { french: "Nous sortons dans la rue", answers: ["we are going out into the street", "we're going out into the street"], hint: "Sortir means to go out", definition: "https://google.com/search?q=what+does+Nous+sortons+dans+la+rue+mean+in+French" },
+  { french: "La ville ne dort jamais ce soir", answers: ["the city never sleeps tonight"], hint: "Ne jamais means never", definition: "https://google.com/search?q=what+does+La+ville+ne+dort+jamais+ce+soir+mean+in+French" },
+  { french: "On patine sur la patinoire", answers: ["we are skating on the rink", "we're skating on the rink"], hint: "Une patinoire is a skating rink", definition: "https://google.com/search?q=what+does+On+patine+sur+la+patinoire+mean+in+French" },
+  { french: "Les routes sont glissantes", answers: ["the roads are slippery"], hint: "Glissant means slippery", definition: "https://google.com/search?q=what+does+Les+routes+sont+glissantes+mean+in+French" },
+  { french: "Nous prenons un taxi pour rentrer", answers: ["we are taking a taxi to get home", "we're taking a taxi to get home"], hint: "Prendre un taxi", definition: "https://google.com/search?q=what+does+Nous+prenons+un+taxi+pour+rentrer+mean+in+French" },
+  { french: "Le métro est gratuit cette nuit", answers: ["the subway is free tonight"], hint: "Gratuit means free of charge", definition: "https://google.com/search?q=what+does+Le+m%C3%A9tro+est+gratuit+cette+nuit+mean+in+French" },
+  { french: "Il y a beaucoup de monde dans le métro", answers: ["there are a lot of people on the subway"], hint: "Beaucoup de monde means many people", definition: "https://google.com/search?q=what+does+Il+y+a+beaucoup+de+monde+dans+le+m%C3%A9tro+mean+in+French" },
+  { french: "Je me réchauffe près du feu", answers: ["i am warming up by the fire", "i'm warming up by the fire"], hint: "Se réchauffer means to warm up", definition: "https://google.com/search?q=what+does+Je+me+r%C3%A9chauffe+pr%C3%A8s+du+feu+mean+in+French" },
+  { french: "Un chocolat chaud, s'il vous plaît", answers: ["a hot chocolate please"], hint: "Chaud means hot", definition: "https://google.com/search?q=what+does+Un+chocolat+chaud%2C+s%27il+vous+pla%C3%AEt+mean+in+French" },
+  { french: "Le chauffage est trop fort", answers: ["the heating is too high"], hint: "Le chauffage is heating", definition: "https://google.com/search?q=what+does+Le+chauffage+est+trop+fort+mean+in+French" },
+  { french: "Je veux que cette année soit meilleure", answers: ["i want this year to be better"], hint: "Vouloir que + subjunctive", definition: "https://google.com/search?q=what+does+Je+veux+que+cette+ann%C3%A9e+soit+meilleure+mean+in+French" },
+  { french: "J'espère que tout ira bien", answers: ["i hope that everything will go well"], hint: "Ira is future of aller", definition: "https://google.com/search?q=what+does+J%27esp%C3%A8re+que+tout+ira+bien+mean+in+French" },
+  { french: "J'ai hâte de voir ce que l'année va apporter", answers: ["i can't wait to see what the year will bring"], hint: "Avoir hâte de means to look forward to", definition: "https://google.com/search?q=what+does+J%27ai+h%C3%A2te+de+voir+ce+que+l%27ann%C3%A9e+va+apporter+mean+in+French" },
+  { french: "Tout est possible", answers: ["anything is possible"], hint: "Tout est possible is a hopeful phrase", definition: "https://google.com/search?q=what+does+Tout+est+possible+mean+in+French" },
+  { french: "Chaque jour est une nouvelle chance", answers: ["every day is a new chance"], hint: "Chaque means every", definition: "https://google.com/search?q=what+does+Chaque+jour+est+une+nouvelle+chance+mean+in+French" },
+  { french: "C'est un nouveau départ", answers: ["it is a fresh start", "it's a fresh start"], hint: "Un départ is a start or departure", definition: "https://google.com/search?q=what+does+C%27est+un+nouveau+d%C3%A9part+mean+in+French" },
+  { french: "Je repars à zéro", answers: ["i am starting over from zero", "i'm starting over from zero"], hint: "Repartir à zéro means to start over", definition: "https://google.com/search?q=what+does+Je+repars+%C3%A0+z%C3%A9ro+mean+in+French" },
+  { french: "Une page blanche s'ouvre devant moi", answers: ["a blank page is opening before me"], hint: "Une page blanche is a blank page", definition: "https://google.com/search?q=what+does+Une+page+blanche+s%27ouvre+devant+moi+mean+in+French" },
+  { french: "Une nouvelle aventure commence", answers: ["a new adventure begins"], hint: "Une aventure is an adventure", definition: "https://google.com/search?q=what+does+Une+nouvelle+aventure+commence+mean+in+French" },
+  { french: "Je crois en l'avenir", answers: ["i believe in the future"], hint: "L'avenir means the future", definition: "https://google.com/search?q=what+does+Je+crois+en+l%27avenir+mean+in+French" },
+  { french: "Demain est un autre jour", answers: ["tomorrow is another day"], hint: "Demain means tomorrow", definition: "https://google.com/search?q=what+does+Demain+est+un+autre+jour+mean+in+French" },
+  { french: "Je suis plein d'espoir", answers: ["i am full of hope", "i'm full of hope"], hint: "L'espoir means hope", definition: "https://google.com/search?q=what+does+Je+suis+plein+d%27espoir+mean+in+French" },
+  { french: "Gardons espoir", answers: ["let's keep hope"], hint: "Imperative of garder", definition: "https://google.com/search?q=what+does+Gardons+espoir+mean+in+French" },
+  { french: "Il faut toujours croire en ses rêves", answers: ["you must always believe in your dreams"], hint: "Rêve means dream", definition: "https://google.com/search?q=what+does+Il+faut+toujours+croire+en+ses+r%C3%AAves+mean+in+French" },
+  { french: "J'ai de grands projets", answers: ["i have big plans", "i've big plans"], hint: "Un projet is a plan or project", definition: "https://google.com/search?q=what+does+J%27ai+de+grands+projets+mean+in+French" },
+  { french: "Mes projets pour cette année sont ambitieux", answers: ["my plans for this year are ambitious"], hint: "Ambitieux means ambitious", definition: "https://google.com/search?q=what+does+Mes+projets+pour+cette+ann%C3%A9e+sont+ambitieux+mean+in+French" },
+  { french: "Je vais réaliser mes rêves", answers: ["i am going to make my dreams come true", "i'm going to make my dreams come true"], hint: "Réaliser means to achieve", definition: "https://google.com/search?q=what+does+Je+vais+r%C3%A9aliser+mes+r%C3%AAves+mean+in+French" },
+  { french: "Cette année, tout va changer", answers: ["this year everything is going to change"], hint: "Aller + infinitive", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e%2C+tout+va+changer+mean+in+French" },
+  { french: "Je me sens plein d'énergie", answers: ["i feel full of energy"], hint: "Se sentir means to feel", definition: "https://google.com/search?q=what+does+Je+me+sens+plein+d%27%C3%A9nergie+mean+in+French" },
+  { french: "La vie est belle", answers: ["life is beautiful"], hint: "A well-known optimistic phrase", definition: "https://google.com/search?q=what+does+La+vie+est+belle+mean+in+French" },
+  { french: "Profitons de chaque instant", answers: ["let's enjoy every moment"], hint: "Profiter de means to enjoy", definition: "https://google.com/search?q=what+does+Profitons+de+chaque+instant+mean+in+French" },
+  { french: "Le meilleur reste à venir", answers: ["the best is yet to come"], hint: "À venir means to come", definition: "https://google.com/search?q=what+does+Le+meilleur+reste+%C3%A0+venir+mean+in+French" },
+  { french: "Je suis prêt pour la nouvelle année", answers: ["i am ready for the new year", "i'm ready for the new year"], hint: "Prêt means ready", definition: "https://google.com/search?q=what+does+Je+suis+pr%C3%AAt+pour+la+nouvelle+ann%C3%A9e+mean+in+French" },
+  { french: "Que la chance soit avec nous", answers: ["may luck be with us"], hint: "Que + subjunctive", definition: "https://google.com/search?q=what+does+Que+la+chance+soit+avec+nous+mean+in+French" },
+  { french: "Bonne chance pour cette année", answers: ["good luck for this year"], hint: "La chance means luck", definition: "https://google.com/search?q=what+does+Bonne+chance+pour+cette+ann%C3%A9e+mean+in+French" },
+  { french: "Je croise les doigts", answers: ["i am crossing my fingers", "i'm crossing my fingers"], hint: "Croiser means to cross", definition: "https://google.com/search?q=what+does+Je+croise+les+doigts+mean+in+French" },
+  { french: "Touchons du bois", answers: ["let's knock on wood"], hint: "Literally \"let's touch wood\"", definition: "https://google.com/search?q=what+does+Touchons+du+bois+mean+in+French" },
+  { french: "Qu'est-ce que tu fais pour le Nouvel An", answers: ["what are you doing for new year's"], hint: "Faire pour means to do for", definition: "https://google.com/search?q=what+does+Qu%27est-ce+que+tu+fais+pour+le+Nouvel+An+mean+in+French" },
+  { french: "Où fêtes-tu le réveillon", answers: ["where are you celebrating new year's eve"], hint: "Inverted question form", definition: "https://google.com/search?q=what+does+O%C3%B9+f%C3%AAtes-tu+le+r%C3%A9veillon+mean+in+French" },
+  { french: "Tu viens à la fête de ce soir", answers: ["are you coming to tonight's party"], hint: "Venir means to come", definition: "https://google.com/search?q=what+does+Tu+viens+%C3%A0+la+f%C3%AAte+de+ce+soir+mean+in+French" },
+  { french: "À quelle heure commence la fête", answers: ["what time does the party start"], hint: "À quelle heure means at what time", definition: "https://google.com/search?q=what+does+%C3%80+quelle+heure+commence+la+f%C3%AAte+mean+in+French" },
+  { french: "Est-ce que je peux apporter quelque chose", answers: ["can i bring something"], hint: "Quelque chose means something", definition: "https://google.com/search?q=what+does+Est-ce+que+je+peux+apporter+quelque+chose+mean+in+French" },
+  { french: "Que voulez-vous boire", answers: ["what would you like to drink"], hint: "Vouloir in the vous form", definition: "https://google.com/search?q=what+does+Que+voulez-vous+boire+mean+in+French" },
+  { french: "Tu as passé un bon réveillon", answers: ["did you have a good new year's eve"], hint: "Passer means to spend time", definition: "https://google.com/search?q=what+does+Tu+as+pass%C3%A9+un+bon+r%C3%A9veillon+mean+in+French" },
+  { french: "Comment as-tu fêté le Nouvel An", answers: ["how did you celebrate new year's"], hint: "Passé composé question", definition: "https://google.com/search?q=what+does+Comment+as-tu+f%C3%AAt%C3%A9+le+Nouvel+An+mean+in+French" },
+  { french: "Quelle est la date aujourd'hui", answers: ["what is the date today", "what's the date today"], hint: "La date means the date", definition: "https://google.com/search?q=what+does+Quelle+est+la+date+aujourd%27hui+mean+in+French" },
+  { french: "Nous sommes le premier janvier", answers: ["it is the first of january", "it's the first of january"], hint: "Premier is used for the first", definition: "https://google.com/search?q=what+does+Nous+sommes+le+premier+janvier+mean+in+French" },
+  { french: "Nous sommes le trente et un décembre", answers: ["it is the thirty-first of december", "it's the thirty-first of december"], hint: "Trente et un means thirty-one", definition: "https://google.com/search?q=what+does+Nous+sommes+le+trente+et+un+d%C3%A9cembre+mean+in+French" },
+  { french: "Quel jour sommes-nous", answers: ["what day is it"], hint: "Inverted question form", definition: "https://google.com/search?q=what+does+Quel+jour+sommes-nous+mean+in+French" },
+  { french: "Combien de temps reste-t-il", answers: ["how much time is left"], hint: "Combien de temps means how long", definition: "https://google.com/search?q=what+does+Combien+de+temps+reste-t-il+mean+in+French" },
+  { french: "Peux-tu m'aider à décorer", answers: ["can you help me decorate"], hint: "Aider à + infinitive", definition: "https://google.com/search?q=what+does+Peux-tu+m%27aider+%C3%A0+d%C3%A9corer+mean+in+French" },
+  { french: "Qui a la clé de la salle", answers: ["who has the key to the room"], hint: "Une clé is a key", definition: "https://google.com/search?q=what+does+Qui+a+la+cl%C3%A9+de+la+salle+mean+in+French" },
+  { french: "Pouvez-vous baisser la musique", answers: ["can you turn the music down"], hint: "Baisser means to lower", definition: "https://google.com/search?q=what+does+Pouvez-vous+baisser+la+musique+mean+in+French" },
+  { french: "Quelqu'un a vu mon manteau", answers: ["has anyone seen my coat"], hint: "Quelqu'un means someone", definition: "https://google.com/search?q=what+does+Quelqu%27un+a+vu+mon+manteau+mean+in+French" },
+  { french: "Qu'est-ce que tu as demandé comme vœu", answers: ["what did you wish for"], hint: "Un vœu is a wish", definition: "https://google.com/search?q=what+does+Qu%27est-ce+que+tu+as+demand%C3%A9+comme+v%C5%93u+mean+in+French" },
+  { french: "Fais un vœu", answers: ["make a wish"], hint: "Imperative of faire", definition: "https://google.com/search?q=what+does+Fais+un+v%C5%93u+mean+in+French" },
+  { french: "Je vais faire un vœu", answers: ["i am going to make a wish", "i'm going to make a wish"], hint: "Faire un vœu", definition: "https://google.com/search?q=what+does+Je+vais+faire+un+v%C5%93u+mean+in+French" },
+  { french: "Mon vœu le plus cher est la paix", answers: ["my dearest wish is peace"], hint: "Le plus cher means the dearest", definition: "https://google.com/search?q=what+does+Mon+v%C5%93u+le+plus+cher+est+la+paix+mean+in+French" },
+  { french: "Je veux un monde meilleur", answers: ["i want a better world"], hint: "Un monde meilleur", definition: "https://google.com/search?q=what+does+Je+veux+un+monde+meilleur+mean+in+French" },
+  { french: "Il y a un calendrier neuf sur le mur", answers: ["there is a new calendar on the wall", "there's a new calendar on the wall"], hint: "Un calendrier is a calendar", definition: "https://google.com/search?q=what+does+Il+y+a+un+calendrier+neuf+sur+le+mur+mean+in+French" },
+  { french: "J'ai acheté un nouvel agenda", answers: ["i bought a new planner"], hint: "Un agenda is a planner", definition: "https://google.com/search?q=what+does+J%27ai+achet%C3%A9+un+nouvel+agenda+mean+in+French" },
+  { french: "Le mois de janvier commence", answers: ["the month of january is beginning"], hint: "Janvier is not capitalized", definition: "https://google.com/search?q=what+does+Le+mois+de+janvier+commence+mean+in+French" },
+  { french: "Décembre est le dernier mois", answers: ["december is the last month"], hint: "Dernier means last", definition: "https://google.com/search?q=what+does+D%C3%A9cembre+est+le+dernier+mois+mean+in+French" },
+  { french: "Une nouvelle décennie commence", answers: ["a new decade begins"], hint: "Une décennie is a decade", definition: "https://google.com/search?q=what+does+Une+nouvelle+d%C3%A9cennie+commence+mean+in+French" },
+  { french: "Les soldes d'hiver commencent bientôt", answers: ["the winter sales start soon"], hint: "Les soldes are sales", definition: "https://google.com/search?q=what+does+Les+soldes+d%27hiver+commencent+bient%C3%B4t+mean+in+French" },
+  { french: "Les magasins sont fermés le premier janvier", answers: ["the shops are closed on january first"], hint: "Fermé means closed", definition: "https://google.com/search?q=what+does+Les+magasins+sont+ferm%C3%A9s+le+premier+janvier+mean+in+French" },
+  { french: "Le bureau est fermé jusqu'au deux janvier", answers: ["the office is closed until january second"], hint: "Jusqu'à means until", definition: "https://google.com/search?q=what+does+Le+bureau+est+ferm%C3%A9+jusqu%27au+deux+janvier+mean+in+French" },
+  { french: "Je reprends le travail lundi", answers: ["i am going back to work on monday", "i'm going back to work on monday"], hint: "Reprendre means to resume", definition: "https://google.com/search?q=what+does+Je+reprends+le+travail+lundi+mean+in+French" },
+  { french: "Les vacances de Noël se terminent", answers: ["the christmas holidays are ending"], hint: "Se terminer means to end", definition: "https://google.com/search?q=what+does+Les+vacances+de+No%C3%ABl+se+terminent+mean+in+French" },
+  { french: "Les enfants retournent à l'école bientôt", answers: ["the children are going back to school soon"], hint: "Retourner means to return", definition: "https://google.com/search?q=what+does+Les+enfants+retournent+%C3%A0+l%27%C3%A9cole+bient%C3%B4t+mean+in+French" },
+  { french: "Je range les décorations de Noël", answers: ["i am putting away the christmas decorations", "i'm putting away the christmas decorations"], hint: "Ranger means to put away", definition: "https://google.com/search?q=what+does+Je+range+les+d%C3%A9corations+de+No%C3%ABl+mean+in+French" },
+  { french: "Le sapin est encore dans le salon", answers: ["the tree is still in the living room"], hint: "Un sapin is a fir tree", definition: "https://google.com/search?q=what+does+Le+sapin+est+encore+dans+le+salon+mean+in+French" },
+  { french: "Cette année, je vais être courageux", answers: ["this year i am going to be brave", "this year i'm going to be brave"], hint: "Courageux means brave", definition: "https://google.com/search?q=what+does+Cette+ann%C3%A9e%2C+je+vais+%C3%AAtre+courageux+mean+in+French" },
+  { french: "Pour moi, le Nouvel An est un moment de réflexion", answers: ["for me new year's is a time for reflection"], hint: "Un moment de réflexion", definition: "https://google.com/search?q=what+does+Pour+moi%2C+le+Nouvel+An+est+un+moment+de+r%C3%A9flexion+mean+in+French" },
+  { french: "Merci pour cette belle année", answers: ["thank you for this wonderful year"], hint: "Merci pour means thank you for", definition: "https://google.com/search?q=what+does+Merci+pour+cette+belle+ann%C3%A9e+mean+in+French" },
+  { french: "Merci pour tes vœux", answers: ["thank you for your wishes"], hint: "Merci pour", definition: "https://google.com/search?q=what+does+Merci+pour+tes+v%C5%93ux+mean+in+French" },
+  { french: "Je vous remercie de vos vœux", answers: ["i thank you for your wishes"], hint: "Remercier de means to thank for", definition: "https://google.com/search?q=what+does+Je+vous+remercie+de+vos+v%C5%93ux+mean+in+French" },
+  { french: "À l'année prochaine", answers: ["until next year"], hint: "L'année prochaine means next year", definition: "https://google.com/search?q=what+does+%C3%80+l%27ann%C3%A9e+prochaine+mean+in+French" },
+  { french: "À bientôt, bonne année", answers: ["see you soon happy new year"], hint: "À bientôt means see you soon", definition: "https://google.com/search?q=what+does+%C3%80+bient%C3%B4t%2C+bonne+ann%C3%A9e+mean+in+French" },
+  { french: "Je vous embrasse et bonne année", answers: ["love and happy new year"], hint: "Common way to end a letter", definition: "https://google.com/search?q=what+does+Je+vous+embrasse+et+bonne+ann%C3%A9e+mean+in+French" }
+];
+
 let blitzInterval = null;
 let INITIAL_TIMER_SECONDS = 30;
 
@@ -1036,22 +965,14 @@ soundRoll.preload = 'none';
 boost(soundRoll, 3);
 const soundJeopardy = new Audio('Sounds/jeopardy.mp3');
 soundJeopardy.preload = 'none';
-const bgm = new Audio('Sounds/November/bgm.mp3');
+const bgm = new Audio('Sounds/December/bgm.mp3');
 bgm.preload = 'none';
 bgm.loop = true;
 bgm.volume = 0;
-const bgm2 = new Audio('Sounds/November/bgm2.mp3');
+const bgm2 = new Audio('Sounds/December/bgm2.mp3');
 bgm2.loop = true;
 bgm2.preload = 'none';
 bgm2.volume = 0;
-const bgm3 = new Audio('Sounds/November/bgm3.mp3');
-bgm3.preload = 'none';
-bgm3.loop = true;
-bgm3.volume = 0;
-const bgm4 = new Audio('Sounds/December/bgm.mp3');
-bgm4.preload = 'none';
-bgm4.loop = true;
-bgm4.volume = 0;
 
 const BGM_VOLUME = 0.2;
 const FADE_MS = 500;
@@ -1172,36 +1093,6 @@ function stopBgm2() {
   });
 }
 
-function startBgm3() {
-  playbackRequested.set(bgm3, true);
-  bgm3.play().then(() => {
-    if (playbackRequested.get(bgm3)) fadeTo(BGM_VOLUME, bgm3);
-  }).catch(bgmPlayFailed);
-}
-
-function stopBgm3() {
-  playbackRequested.set(bgm3, false);
-  fadeTo(0, bgm3, () => {
-    bgm3.pause();
-    bgm3.currentTime = 0;
-  });
-}
-
-function startBgm4() {
-  playbackRequested.set(bgm4, true);
-  bgm4.play().then(() => {
-    if (playbackRequested.get(bgm4)) fadeTo(BGM_VOLUME, bgm4);
-  }).catch(bgmPlayFailed);
-}
-
-function stopBgm4() {
-  playbackRequested.set(bgm4, false);
-  fadeTo(0, bgm4, () => {
-    bgm4.pause();
-    bgm4.currentTime = 0;
-  });
-}
-
 function stopJeopardy() {
   try {
     soundJeopardy.pause();
@@ -1214,7 +1105,7 @@ function stopJeopardy() {
 let bgmPausedByHide = [];
 
 function pauseBgmWhileHidden() {
-  bgmPausedByHide = [bgm, bgm2, bgm3, bgm4].filter(s => playbackRequested.get(s) && !s.paused);
+  bgmPausedByHide = [bgm, bgm2].filter(s => playbackRequested.get(s) && !s.paused);
   bgmPausedByHide.forEach(s => s.pause());
   soundJeopardy.muted = true;
 }
@@ -1240,12 +1131,10 @@ const KEY = "customPhrases";
 
 let backToScreen = 0;
 
-const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, remembrance: remembrancePhrases, thanksgiving: thanksgivingPhrases, gtaVi: gtaViPhrases, christmas: christmasPhrases };
+const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, christmas: christmasPhrases, newYears: newYearsPhrases };
 
-const LIMITED_MODES = ['remembrance', 'thanksgiving', 'gtaVi', 'christmas'];
+const LIMITED_MODES = ['christmas', 'newYears'];
 
-// One-time move of saved data from the old mode names to the new ones.
-// Safe to delete once everyone has visited the site since this update.
 (function migrateOldModeNames() {
   const RENAMES = { seasonal: 'remembrance', seasonal2: 'thanksgiving', seasonal3: 'gtaVi' };
   const renameKey = key => {
@@ -1262,7 +1151,7 @@ const LIMITED_MODES = ['remembrance', 'thanksgiving', 'gtaVi', 'christmas'];
       const moved = {};
       for (const [key, value] of Object.entries(saved)) {
         const newKey = renameKey(key);
-        if (newKey === key || !(newKey in moved)) moved[newKey] = value;   // never overwrite data already under a new name
+        if (newKey === key || !(newKey in moved)) moved[newKey] = value;
       }
       localStorage.setItem(storageKey, JSON.stringify(moved));
     }
@@ -1356,10 +1245,8 @@ function showScore() {
     blitzListen: 'Blitz + Listen only'
   };
   const MODE_NAMES = {
-    remembrance: 'Remembrance',
-    thanksgiving: 'Thanksgiving',
-    gtaVi: 'GTA VI',
-    christmas: 'Christmas'
+    christmas: 'Christmas',
+    newYears: 'New Years'
   };
   const labelOf = key => {
     const [base, variant] = key.split('_');
@@ -1502,14 +1389,11 @@ function showGameComponents(mode) {
   focus();
 }
 
-// One entry per limited-time mode: its music and its overlay
 const LIMITED_EFFECTS = {
-  remembrance:  { music: bgm,  overlay: '.remembranceOverlay' },
-  thanksgiving: { music: bgm2, overlay: '.thanksgivingOverlay' },
-  gtaVi:        { music: bgm3, overlay: '.gtaViOverlay' },
-  christmas:    { music: bgm4, overlay: '.christmasOverlay' },
+  christmas:    { music: bgm, overlay: '.christmasOverlay' },
+  newYears:    { music: bgm2, overlay: '.newYearsOverlay' }
 };
-const ALL_BGM = [bgm, bgm2, bgm3, bgm4];
+const ALL_BGM = [bgm, bgm2];
 
 function startMusic(sound) {
   playbackRequested.set(sound, true);
@@ -1629,9 +1513,16 @@ async function startGame(mode = currentMode) {
     const year = Number(serverCalendar[0]);
     const month = Number(serverCalendar[1]);
     const clock = getServerClock();
-
-    const LIMITED_MONTHS = { remembrance: 11, thanksgiving: 11, gtaVi: 11, christmas: 12 };
-    allowed = (year < 2027 && month === LIMITED_MONTHS[mode]);
+    const day = Number(serverCalendar[2]);
+    
+    const LIMITED_MONTHS = {
+      christmas: 12
+    };
+    allowed = year < 2027 && month === LIMITED_MONTHS[mode];
+    
+    if (mode === 'newYears') {
+      allowed = (month === 12 && day >= 26) || (month === 1 && day <= 7);
+    }
   }
   
   if (!allowed) {
@@ -1647,6 +1538,7 @@ async function startGame(mode = currentMode) {
   if (blitzOn) score.losses = 0;
   updateScore();
   document.querySelector('.christmasOverlay').hidden = true;
+  document.querySelector('.newYearsOverlay').hidden = true;
 
   document.getElementById('timer-display').hidden = true;
   document.getElementById('hint').textContent = null;
@@ -1655,6 +1547,9 @@ async function startGame(mode = currentMode) {
 
   if (mode === 'christmas') {
     try { document.querySelector('.christmasOverlay').hidden = false; }
+    catch {}
+  } else if (mode === 'christmas') {
+    try { document.querySelector('.newYearsOverlay').hidden = false; }
     catch {}
   } else {
     document.body.classList.remove('remembrance');
@@ -2174,7 +2069,54 @@ function applyTextOutline() {
   }
 }
 
-// AI CREATED THE FILE FROM LINE 2166 (TWO LINES AHEAD) UNTIL 2589 //
+function updateModeSchedules() {
+  if (!serverCalendar) return;
+  const year = Number(serverCalendar[0]);
+  const month = Number(serverCalendar[1]);
+  const day = Number(serverCalendar[2]);
+
+  const SCHEDULE = {
+    christmas: { year: 2026, month: 12, label: 'Dec 1 – Dec 31', daysInMonth: 31 },
+    newYears:  { label: 'Dec 26 – Jan 10' }
+  };
+
+  document.querySelectorAll('.mode-dates').forEach(el => {
+    const mode = el.dataset.mode;
+    const info = SCHEDULE[mode];
+    if (!info) return;
+    const btn = el.closest('button');
+
+    if (mode === 'newYears') {
+      if (month === 12 && day >= 26) {
+        el.textContent = `Live • ${41 - day}d left`;
+        if (btn) btn.style.opacity = '1';
+      } else if (month === 1 && day <= 10) {
+        const daysLeft = 10 - day;
+        el.textContent = daysLeft === 0 ? 'Ends tonight!' : `Live • ${daysLeft}d left`;
+        if (btn) btn.style.opacity = '1';
+      } else if (month === 12 && day < 26) {
+        el.textContent = 'Starts Dec 26';
+        if (btn) btn.style.opacity = '0.55';
+      } else {
+        el.textContent = 'Ended Jan 10';
+        if (btn) btn.style.opacity = '0.55';
+      }
+      return;
+    }
+
+    if (year === info.year && month === info.month) {
+      const daysLeft = info.daysInMonth - day;
+      el.textContent = daysLeft === 0 ? 'Ends tonight!' : `Live • ${daysLeft}d left`;
+      if (btn) btn.style.opacity = '1';
+    } else if (year > info.year || (year === info.year && month > info.month)) {
+      el.textContent = `Ended ${info.label.split(' – ')[1]}`;
+      if (btn) btn.style.opacity = '0.55';
+    } else {
+      el.textContent = `Starts ${info.label.split(' – ')[0]}`;
+      if (btn) btn.style.opacity = '0.55';
+    }
+  });
+}
 
 const WIN8_TARGETS = 'button, .btn, .theme-btn, .r-btn';
 
@@ -2515,9 +2457,9 @@ createFpsCounter();
 
     const wasHidden = !arrow.classList.contains('visible');
 
-    const gap = 6;        // Space between button and arrow
-    const arrowW = 11;    // Width of the triangle
-    const arrowH = 16;    // Height of the triangle
+    const gap = 6;
+    const arrowW = 11;
+    const arrowH = 16;
     const viewportW = document.documentElement.clientWidth;
 
     const overflowRight = (rect.right + gap + arrowW) > (viewportW - 4);
@@ -2535,12 +2477,10 @@ createFpsCounter();
     }
 
     if (wasHidden && !document.documentElement.classList.contains('energy-saver')) {
-      // Jump to target position at 2.5x scale without gliding from (0,0)
       arrow.style.transition = 'none';
       arrow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(2.5)`;
       arrow.classList.add('visible');
 
-      // Force reflow, then smoothly shrink to scale(1)
       void arrow.offsetWidth;
       arrow.style.transition = '';
       arrow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
@@ -2551,10 +2491,8 @@ createFpsCounter();
   }
 
     document.addEventListener('focusin', (e) => {
-    // Only show when navigated via keyboard (:focus-visible)
     if (!e.target.matches(':focus-visible')) return;
 
-    // If it's an <a> wrapping a button, target the inner button; otherwise target buttons, links, or <select>
     const target = e.target.querySelector('button') ||
       (e.target.matches('a[href], button, .btn, .theme-btn, .r-btn, .select') ? e.target : null);
 
@@ -2568,7 +2506,6 @@ createFpsCounter();
   });
 
   document.addEventListener('focusout', () => {
-    // Wait a tick to see if focus moved to another button or left completely
     setTimeout(() => {
       const focused = document.activeElement;
       if (!focused || !focused.matches(':focus-visible')) {
@@ -2578,13 +2515,11 @@ createFpsCounter();
     }, 0);
   });
 
-  // Hide immediately if the user switches back to mouse/touch
   document.addEventListener('pointerdown', () => {
     activeTarget = null;
     arrow.classList.remove('visible');
   });
 
-  // Keep aligned on window resize or scroll
   window.addEventListener('resize', updateArrowPosition, { passive: true });
   window.addEventListener('scroll', updateArrowPosition, { passive: true });
 })();
@@ -2667,6 +2602,24 @@ document.querySelectorAll('.customTheme').forEach(() => {
   });
 });
 
+function setFavicon() {
+const now = new Date();
+
+const year = now.getFullYear();
+const month = now.getMonth() + 1;
+const day = now.getDate();
+
+try {if (month > 11 && day > 20 || year > 2026 && month < 4) {
+  document.getElementById('favicon').href = "Images/December/favicon-winter.ico";
+} else if (year === 2026) {
+  document.getElementById('favicon').href = "Images/November/favicon-thanksgiving.ico";
+} else {
+  document.getElementById('favicon').href = "Images/favicon-icon.ico";
+}} catch { console.warn('FAVICON NOT SET (RETRYING...)'); setFavicon(); }
+}
+setFavicon();
+
+
 // END LOADING //
 
 document.addEventListener('click', function(e) {
@@ -2681,5 +2634,7 @@ document.addEventListener('click', function(e) {
 applyEnergySaver();
 applyTextOutline();
 
+document.querySelector('.select').hidden = false;
+document.querySelector('.select-temp').hidden = true;
 document.getElementById('error').hidden = true;
 document.documentElement.classList.remove('loading');
