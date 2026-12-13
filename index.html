@@ -5,7 +5,7 @@
     <meta name="google" content="notranslate">
     <title>FrançaisFlash</title>
     <link rel="stylesheet" href="Styles/style.css?v=13.1.5">
-    <link id="favicon" rel="icon" type="image/png" href="Images/November/favicon-thanksgiving.ico" size="any">
+    <link id="favicon" rel="icon" type="image/png" href="Images/favicon-icon.ico" size="any">
     <meta name="viewport" content="width=device-width, initial-scale=1">
   </head>
   <body>
@@ -53,11 +53,11 @@
         If the problem persists after updating to the newest version, please visit
         <a href="https://github.com/bamslam1/french/issues">https://github.com/bamslam1/french/issues</a> to report a bug.
       </p>
-      <input type="radio" name="theme-group" id="force-dark" class="theme-trigger">
-      <input type="radio" name="theme-group" id="force-light" class="theme-trigger">
+      <input type="radio" name="theme" id="force-dark" class="theme-trigger">
+      <input type="radio" name="theme" id="force-light" class="theme-trigger">
 
-      <label for="force-dark" class="custom-button btn-dark btn btn-loaded">Switch to Dark Mode</label>
-      <label for="force-light" class="custom-button btn-light btn btn-loaded">Switch to Light Mode</label>
+      <label for="force-dark" class="theme-btn btn-dark" tabindex="0">🌙 Dark Mode</label>
+      <label for="force-light" class="theme-btn btn-light" tabindex="0">☀️ Light Mode</label>
     </div>
 
     <div class="page-content">
@@ -170,10 +170,10 @@
           <button class="btn btn-loaded" onclick="if (customPhrases === allPhrases) {custom();} else if (customPhrases.length === 0) {console.log('Cannot Play With No Phrases'); custom();} else {startGame('custom');};">Custom</button>
           <br><br>
           <h2>Limited Time</h1>
-          <button onclick="startGame('christmas')">
+          <button style="cursor: pointer;" onclick="startGame('christmas')">
           🎄 Christmas <small class="mode-dates" data-mode="christmas">Dec 1 – Dec 31</small>
           </button>
-          <button onclick="startGame('newYears')">
+          <button style="cursor: pointer;" onclick="startGame('newYears')">
           🎆 New Years <small class="mode-dates" data-mode="newYears">Dec 26 – Jan 10</small>
           </button>
           <br><br>
@@ -324,8 +324,12 @@
 
           <button class="btn" id="apply-settings" onclick="setSettings();">Apply</button>
           <button class="btn" id="apply-settings-and-exit" onclick="setSettings(); setPrevHash();">Apply & Exit</button>
-
           <p id="applied-message"></p>
+          
+          <br>
+          <h2>Advanced</h2>
+          
+          <button class="btn" onclick="hardReload();">Empty Chache & Hard Reload</button>
         </div>
       </main>
     </div>
