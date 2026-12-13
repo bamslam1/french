@@ -43,9 +43,6 @@
 
 /* AI STARTS HERE */
 
-/* Energy Saver (settings checkbox, applied with the Apply button):
-   zero the tilt/flip variables instead of removing transform, so buttons that are
-   positioned with a transform (e.g. the mobile reset buttons) stay where they are. */
 html.energy-saver button,
 html.energy-saver .btn,
 html.energy-saver .theme-btn,
@@ -68,7 +65,6 @@ html.energy-saver .r-btn-loaded::after {
   display: none !important;
 }
 
-/* Screen transition: the clicked button flips and zooms into the next screen */
 .win8-stage {
   position: fixed;
   z-index: 100000;
@@ -106,13 +102,13 @@ html.energy-saver .r-btn-loaded::after {
 
 #fps-counter {
   position: fixed;
-  top: 28px;
-  right: 10px;
+  bottom: 28px;
+  left: 10px;
   font: bold 12px monospace;
   padding: 3px 6px;
   background-color: rgba(0, 0, 0, 0.75);
   color: #4CAF50;
-  z-index: 99999;
+  z-index: 999999;
   pointer-events: none;
 }
 
@@ -127,7 +123,7 @@ html.energy-saver .r-btn-loaded::after {
 .btn-dark { display: var(--show-dark-btn); }
 .btn-light { display: var(--show-light-btn); }
 
-.select {
+.select, .select-temp {
   appearance: base-select;
   font: bold 14px sans-serif;
   cursor: pointer;
@@ -142,6 +138,8 @@ html.energy-saver .r-btn-loaded::after {
   color: white;
   border-radius: 0;
 }
+
+.select-temp { bottom: 15px; }
 
 .select,
 .select::picker(select) {
@@ -204,8 +202,6 @@ html.energy-saver .r-btn-loaded::after {
   paint-order: stroke fill;
 }
 
-/* The text box has a fixed, sensible width instead of stretching across the row, so
-   whatever sits next to it (buttons, labels) can be centered. */
 input[type="text"] {
   width: min(20rem, 100%);
   display: inline-block;
@@ -228,24 +224,11 @@ p, h1, h2, span {
   transition: -webkit-text-stroke 0.3s ease, color 0.3s ease;
 }
 
-body.remembrance main, body.thanksgiving main, body.gtaVi main, body.christmas main {
+body.newYears main, body.christmas main {
   max-width: 65%;
   margin: 0 auto;
   margin-top: 5rem;
   margin-bottom: 10rem;
-}
-
-body.remembrance main {
-  padding-top: clamp(32px, 10vw, 80px);
-}
-
-body.thanksgiving main {
-  padding-top: clamp(32px, 6vw, 80px);
-}
-
-body.gtaVi main {
-  padding-top: 30vh;
-  padding-bottom: 20vh;
 }
 
 body.christmas main {
@@ -258,7 +241,6 @@ body.christmas main {
   height: fit-content;
 }
 
-/* Stable Hit-Box Wrappers (Windows 8 Metro Engine) */
 .win8-hit-wrap {
   display: inline-flex;
   align-items: center;
@@ -270,7 +252,7 @@ body.christmas main {
   position: fixed;
   z-index: 9999;
 }
-/* Universal Windows 8 Metro Button + Specular Sheen */
+
 button,
 .btn,
 .theme-btn,
@@ -311,7 +293,6 @@ button,
     filter 0.12s ease-out;
 }
 
-/* Dynamic light reflection across tilted surface */
 button::after,
 .btn::after,
 .theme-btn::after,
@@ -330,7 +311,7 @@ button::after,
   transition: opacity 0.15s ease;
 }
 
-.btn, .r-btn {
+.btn, .r-btn, .select-temp {
   cursor: not-allowed;
   pointer-events: auto;
   filter: brightness(0.5);
@@ -345,6 +326,42 @@ button::after,
 .btn-loaded, .theme-btn, .r-btn-loaded {
   cursor: pointer;
   filter: none;
+}
+
+#gamemode button {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mode-dates {
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.85;
+}
+
+button:hover,
+.btn-loaded:hover,
+.theme-btn:hover,
+.r-btn-loaded:hover,
+button:focus-visible,
+.btn:focus-visible,
+.btn-loaded:focus-visible,
+.theme-btn:focus-visible,
+.r-btn:focus-visible,
+.r-btn-loaded:focus-visible,
+a:focus-visible > button,
+.select:hover,
+.select:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75) !important;
+}
+
+button:active,
+.btn-loaded:active,
+.theme-btn:active,
+.r-btn-loaded:active,
+.select:active {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4) !important;
 }
 
 .win8-hit-wrap:hover .btn-loaded,
@@ -376,7 +393,6 @@ input[type="number"] {
   box-sizing: border-box;
 }
 
-/* Remove flex from #result so results buttons stay on their own lines */
 #speech {
   display: inline-flex !important;
   vertical-align: middle !important;
@@ -389,7 +405,6 @@ input[type="number"] {
   align-items: center !important;
   vertical-align: middle !important;
   gap: 8px !important;
-  /* Fills the rest of the line next to the Listen button (~7.5rem) */
   width: calc(100% - 7.5rem) !important;
   max-width: none !important;
   min-width: 0 !important;
@@ -604,19 +619,8 @@ main {
 }
 
 @media (max-height: 600px) {
-  body.remembrance main {
-    max-width: 90%;
-    max-height: 50px;
-    margin: 0 auto;
-  }
-
   .fillerTop {
     padding: calc(0px + 3vw);
-  }
-  
-  body.gtaVi main {
-    padding-top: 25vh;
-    padding-bottom: 10vh;
   }
 }
 
@@ -685,38 +689,17 @@ main {
   .filler {
     padding: calc(0px + 15vw);
   }
-  body.remembrance #sOverlay {
-    display: none;
-  }
-  body.remembrance #sOverlay-v {
-    display: block;
-  }
-  body.thanksgiving #sOverlay2 {
-    display: none;
-  }
-  body.thanksgiving #sOverlay2-v {
-    display: block;
-  }
-  body.gtaVi #sOverlay3 {
-    display: none;
-  }
-  body.gtaVi #sOverlay3-v {
-    display: block;
-  }
   body.christmas #christmasOverlay {
     display: none;
   }
   body.christmas #christmasOverlay-v {
     display: block;
   }
-  body.gtaVi main {
-    max-width: 75%;
+  body.newYears #newYearsOverlay {
+    display: none;
   }
-  body.thanksgiving main, body.christmas main {
-    max-width: 75%;
-  }
-  body.remembrance main {
-    padding-top: calc(0px + 20vw);
+  body.newYears #newYearsOverlay-v {
+    display: block;
   }
   .score {
     transform: translate(0px, -60px);
@@ -735,12 +718,10 @@ main {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: var(--answer-justify, flex-start);  /* set to center to center the row */
+    justify-content: var(--answer-justify, flex-start);
     gap: 8px;
   }
 
-  /* Fills the row; the buttons sit beside it. Never narrower than 10 letters
-     (10ch + padding + border), otherwise the buttons wrap to the next line. */
   .answer-row input[type="text"] {
     flex: 1 1 0;
     width: auto;
@@ -748,12 +729,6 @@ main {
   }
   #mute {
     position: static;
-  }
-  body.remembrance #overlay {
-    display: block;
-  }
-  body.remembrance #overlay-v {
-    display: none;
   }
 }
 
@@ -774,7 +749,7 @@ main {
   transform: translate(-50%, -50%);
   text-align: center;
   font: bold 30px monospace;
-  z-index: 99999;
+  z-index: 999999;
   color: white;
   mix-blend-mode: difference;
   pointer-events: none;
@@ -806,10 +781,6 @@ main {
   max-height: 100%;
   object-fit: contain;
   pointer-events: none;
-}
-
-body.remembrance, .limited {
-  height: 95%;
 }
 
 .bg {
@@ -857,7 +828,6 @@ input[type="text"]:focus, input[type="number"]:focus {
 
 /* AI FROM 818 UNTIL 871 */
 
-/* Remove default browser focus ring on buttons, links, and select */
 button:focus-visible,
 .btn:focus-visible,
 .theme-btn:focus-visible,
@@ -868,7 +838,6 @@ a:focus-visible > button,
   outline: none;
 }
 
-/* Outer wrapper: handles position, scale, smooth glide, and drop-shadow */
 #focus-arrow {
   position: fixed;
   top: 0;
@@ -891,19 +860,16 @@ a:focus-visible > button,
   opacity: 1;
 }
 
-/* Inner shape: clipped into a triangle */
 #focus-arrow-shape {
   width: 100%;
   height: 100%;
   background-color: #4CAF50;
 }
 
-/* Default: Sitting on the RIGHT side, pointing LEFT at the button */
 #focus-arrow.point-left #focus-arrow-shape {
   clip-path: polygon(100% 0, 0 50%, 100% 100%);
 }
 
-/* Flipped: Sitting on the LEFT side, pointing RIGHT at the button */
 #focus-arrow.point-right #focus-arrow-shape {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
@@ -914,6 +880,10 @@ html.energy-saver #focus-arrow {
 
 html.text-outline {
   --text-outline-width: 0px !important;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* REST OF CODE IS NOT AI */
