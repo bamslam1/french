@@ -64,9 +64,9 @@
       <div id="fps-counter" hidden>
         FPS: -- (--.-ms) | Low: -- | High: --
       </div>
-      <select class="select">
+      <button class="select-temp">Change Theme</button>
+      <select class="select" hidden>
         <option id="originalThemeOption" value="" selected disabled style="cursor: not-allowed;">Change Theme</option>
-        <!--<option data-valid value="white">Disabled</option>-->
         <option for="force-dark" data-valid value="black" style="background-color: black; color: white;">Black</option>
         <option data-valid value="white" style="background-color: white;">White</option>
         <option data-valid value="blue" style="background-color: blue; color: white;">Blue</option>
@@ -123,14 +123,9 @@
           placeholder="BLUE">
       </div>
 
-    <p class="ver">v13.1.5</p>
+    <p class="ver">v13.2.5</p>
     <!--<div class="scoreGroup transitionOut" onmouseenter="mouseIn = true; setTimeout(() => {}, 3000); if (mouseIn === true) {startFade(this, 2000);};" onmouseleave="mouseIn = false; this.classList.remove('hidden');">-->
       <p class="score">Loading...</p>
-      <!--<div id="popup">
-        <p>
-          Are you sure
-        </p>
-      </div>-->
       <button class="reset-score r-btn" onclick="score.wins = 0; score.losses = 0; updateScore();">Reset Score</button>
 
       <button class="reset-score2 r-btn" onclick="resetAllScore();">Reset All Score</button>
@@ -143,17 +138,20 @@
       <main>
         <img src="Images/December/christmas-overlay.webp" class="overlay christmasOverlay" id="christmasOverlay" loading="lazy" hidden>
         <img src="Images/December/christmas-vertical.webp" class="overlay christmasOverlay-v" id="christmasOverlay-v" loading="lazy" hidden>
+
+        <img src="Images/December/new-years-overlay.webp" class="overlay newYearsOverlay" id="newYearsOverlay" loading="lazy" hidden>
+        <img src="Images/December/new-years-vertical.webp" class="overlay newYearsOverlay-v" id="newYearsOverlay-v" loading="lazy" hidden>
         <div id="startScreen" hidden>
           <a href="https://bamslam1.github.io/my-projects" hidden><button class="btn" id="projects-btn-prev" onclick="//confirmBack();">Back</button></a>
           <h1 class="title">FrançaisFlash</h1>
           <p>
-            This game is designed to help you practice your French skills by providing a French phrase or word and you answer them in the input field. Your score is saved by each gamemode. Reloading the site will bring your most recently played gamemode's score up. Reloading the site will not result in a free phrase reroll (Patched in <a href="https://github.com/bamslam1/french/releases#release-v5.2.3" target="_blank" rel="noopener noreferer">v5.2.3</a>).<br><br>Please note that rerolling the phrase will take off one point.
+            This game is designed to help you practice your French skills by providing a French phrase or word and you answer them in the input field. Your score is saved by each gamemode. Reloading the site will bring your most recently played gamemode's score up. Reloading the site will not result in a free phrase reroll (Patched in <a href="https://github.com/bamslam1/french/releases/tag/v5.2.3" target="_blank" rel="noopener noreferer">v5.2.3</a>).<br><br>Please note that rerolling the phrase will take off one point. AI was used in certain places.
           </p>
           <a href="https://bamslam1.github.io/my-projects"><button class="btn" id="projects-btn">Other Projects</button></a>
           <button class="btn btn-loaded" id="urlCopy" onclick="copyLink();">Copy URL</button>
           <button class="btn" data-page="game" onclick="gamemode();">Start Game</button>
           <br><br>
-          <a href="https://github.com/bamslam1/french/discussions/13" target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users">Discussion Page</button></a>
+          <a href="https://github.com/bamslam1/french/discussions/14" target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users">Discussion Page</button></a>
           <a href="#errors"><button class="abtErrors btn">More About Errors</button></a>
           <a href="#bugs"><button class="btn">Known Bugs</button></a>
         </div>
@@ -172,8 +170,12 @@
           <button class="btn btn-loaded" onclick="if (customPhrases === allPhrases) {custom();} else if (customPhrases.length === 0) {console.log('Cannot Play With No Phrases'); custom();} else {startGame('custom');};">Custom</button>
           <br><br>
           <h2>Limited Time</h1>
-          <button class="btn btn-loaded" onclick="startGame('christmas')" title="This gamemode will be removed on December 31st">🎄 Christmas 🎄</button>
-          <!--ADD NEW YEARS-->
+          <button onclick="startGame('christmas')">
+          🎄 Christmas <small class="mode-dates" data-mode="christmas">Dec 1 – Dec 31</small>
+          </button>
+          <button onclick="startGame('newYears')">
+          🎆 New Years <small class="mode-dates" data-mode="newYears">Dec 26 – Jan 10</small>
+          </button>
           <br><br>
           <p class="allScore space"></p>
           <button class="red r-btn" onclick="resetAllScore();">Reset All Score</button>
@@ -321,7 +323,7 @@
           <br><br>
 
           <button class="btn" id="apply-settings" onclick="setSettings();">Apply</button>
-          <button class="btn" id="apply-settings-and-exit" onclick="setSettings(); setHashQuietly('start'); showStartScreen();">Apply & Exit</button>
+          <button class="btn" id="apply-settings-and-exit" onclick="setSettings(); setPrevHash();">Apply & Exit</button>
 
           <p id="applied-message"></p>
         </div>
