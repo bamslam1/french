@@ -1,3 +1,23 @@
+(() => {
+  'use strict';
+
+const nativeFetch = window.fetch.bind(window);
+try {
+  Object.defineProperty(window, 'fetch', {
+    value: nativeFetch,
+    writable: false,
+    configurable: false
+  });
+} catch {}
+
+window.addEventListener("error", () => {
+  error('Error. Check console for more info.');
+}, true);
+
+window.addEventListener("unhandledrejection", () => {
+  error('Unhandled Rejection. Check console for more info.');
+});
+
 (function cleanReloadParam() {
   const url = new URL(window.location.href);
   if (url.searchParams.has('_reload')) {
@@ -32,69 +52,154 @@ function load(key, fallback) {
   catch { return fallback; }
 }
 
+let year, month, day;
 let serverCalendar = null;
 
-const SERVER_TIME_MAX_AGE_MS = 60 * 60 * 1000;
+const TIME_API_URL = 'https://timeapi.io/api/Time/current/zone?timeZone=America/Whitehorse';
+const FALLBACK_TIME_API_URL = 'https://time.now/developer/api/timezone/America/Whitehorse';
+const SERVER_TIME_MAX_AGE_MS = 30 * 1000;
+const SERVER_TIME_TIMEOUT_MS = 8000;
 let serverAnchor = null;
 
+const nowMs = performance.now.bind(performance);
+const NativeDate = window.Date;
+const dateUTC = NativeDate.UTC;
+const readJson = Response.prototype.json;
+
+const getUTCYear = NativeDate.prototype.getUTCFullYear;
+const getUTCMonth = NativeDate.prototype.getUTCMonth;
+const getUTCDate = NativeDate.prototype.getUTCDate;
+const getUTCHours = NativeDate.prototype.getUTCHours;
+const getUTCMinutes = NativeDate.prototype.getUTCMinutes;
+const getUTCSeconds = NativeDate.prototype.getUTCSeconds;
+
 function anchorIsFresh(a) {
-  return (performance.now() - a.perfMs) < SERVER_TIME_MAX_AGE_MS;
+  return (nowMs() - a.perfMs) < SERVER_TIME_MAX_AGE_MS;
 }
 
 function serverNowMs() {
-  return serverAnchor.serverMs + (performance.now() - serverAnchor.perfMs);
+  return serverAnchor.serverMs + (nowMs() - serverAnchor.perfMs);
 }
 
 function updateServerCalendar() {
-  const d = new Date(serverNowMs());
+  const d = new NativeDate(serverNowMs());
   const p = n => String(n).padStart(2, '0');
   serverCalendar = [
-    d.getUTCFullYear(),
-    p(d.getUTCMonth() + 1),
-    p(d.getUTCDate()),
-    p(d.getUTCHours()),
-    p(d.getUTCMinutes()),
-    p(d.getUTCSeconds())
+    getUTCYear.call(d),
+    p(getUTCMonth.call(d) + 1),
+    p(getUTCDate.call(d)),
+    p(getUTCHours.call(d)),
+    p(getUTCMinutes.call(d)),
+    p(getUTCSeconds.call(d))
   ];
   updateModeSchedules();
+}
+
+const LIMITED_SCHEDULE = {
+  christmas: { start: [2026, 12, 1],  end: [2026, 12, 31] },
+  newYears:  { start: [2026, 12, 26], end: [2027, 1, 10] }
+};
+const ymd = (y, m, d) => y * 10000 + m * 100 + d;
+function isModeLive(mode, y, m, d) {
+  const s = LIMITED_SCHEDULE[mode];
+  if (!s) return false;
+  const t = ymd(y, m, d);
+  return t >= ymd(...s.start) && t <= ymd(...s.end);
+}
+
+function daysLeftInMode(mode, y, m, d) {
+  const [ey, em, ed] = LIMITED_SCHEDULE[mode].end;
+  return Math.round((dateUTC(ey, em - 1, ed) - dateUTC(y, m - 1, d)) / 86400000);
+}
+
+function parseTimePayload(data) {
+  let y, m, d, hr, min, sec;
+  if (Number.isInteger(data.year)) {
+    y = data.year;
+    m = data.month;
+    d = data.day;
+    hr = data.hour;
+    min = data.minute;
+    sec = Number.isInteger(data.seconds) ? data.seconds : 0;
+  } else {
+    const match = String(data.datetime || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    if (!match) throw new Error('Bad time data');
+    [, y, m, d, hr, min, sec] = match.map(Number);
+  }
+  if (![y, m, d, hr, min, sec].every(Number.isInteger) ||
+      y < 2026 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31 ||
+      hr < 0 || hr > 23 || min < 0 || min > 59 || sec < 0 || sec > 59) {
+    throw new Error('Bad time data');
+  }
+  return dateUTC(y, m - 1, d, hr, min, sec);
+}
+
+async function fetchTimeFrom(url, signal) {
+  const sep = url.includes('?') ? '&' : '?';
+  const sentAt = nowMs();
+  const res = await nativeFetch(`${url}${sep}_=${Math.floor(nowMs())}`, { signal });
+  if (!res.ok) throw new Error("API request failed");
+  const receivedAt = nowMs();
+  const data = await readJson.call(res);
+  const bodyMs = parseTimePayload(data);
+  return { serverMs: bodyMs + (receivedAt - sentAt) / 2, perfMs: receivedAt };
 }
 
 async function getServerTime() {
   if (serverAnchor && anchorIsFresh(serverAnchor)) {
     updateServerCalendar();
-    return
+    return;
   }
-  document.documentElement.classList.add('loading');
 
   const l = document.getElementById('error');
-  l.hidden = false;
-  l.textContent = 'Loading...';
+  document.documentElement.classList.add('loading');
+  if (l) {
+    l.textContent = 'Loading...';
+    l.hidden = false;
+    document.getElementById('loading-img-hd').hidden = false;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), SERVER_TIME_TIMEOUT_MS);
+
   try {
-    const response = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=America/Whitehorse');
-
-    if (!response.ok) throw new Error("API request failed");
-
-    const data = await response.json();
-
-    serverAnchor = {
-      serverMs: Date.UTC(data.year, data.month - 1, data.day, data.hour, data.minute, data.seconds ?? 0),
-      perfMs: performance.now()
-    };
+    let candidate;
+    try {
+      candidate = await fetchTimeFrom(TIME_API_URL, controller.signal);
+    } catch {
+      candidate = await fetchTimeFrom(FALLBACK_TIME_API_URL, controller.signal);
+    }
+    if (serverAnchor) {
+      const expected = serverAnchor.serverMs + (candidate.perfMs - serverAnchor.perfMs);
+      if (candidate.serverMs < expected - 60 * 1000) throw new Error('Time went backwards');
+    }
+    serverAnchor = candidate;
     updateServerCalendar();
+    setFavicon();
+    if (l && l.textContent === 'Loading...') {
+      l.hidden = true;
+      document.getElementById('loading-img-hd').hidden = false;
+    }
   } catch (err) {
     serverCalendar = null;
+    updateModeSchedules();
     error("Unable to fetch date");
+  } finally {
+    clearTimeout(timeout);
+    document.documentElement.classList.remove('loading');
   }
-  l.hidden = true;
-  document.documentElement.classList.remove('loading');
 }
 
 function getServerClock() {
   if (!serverAnchor) return null;
-  const d = new Date(serverNowMs());
-  const h = d.getUTCHours(), m = d.getUTCMinutes(), sec = d.getUTCSeconds();
+  const d = new NativeDate(serverNowMs());
+  const h = getUTCHours.call(d);
+  const m = getUTCMinutes.call(d);
+  const sec = getUTCSeconds.call(d);
   return { total: (h * 3600) + (m * 60) + sec, h, m, s: sec };
 }
+
+document.getElementById('discussBtn').textContent === 'Discussion Page';
 
 let prevFrench = null;
 
@@ -337,6 +442,38 @@ const hardPhrases = [
   { french: "Mieux vaut prévenir que guérir", answers: ["prevention is better than cure", "an ounce of prevention is worth a pound of cure", "it's better to prevent than to cure", "it is better to prevent than to cure", "better safe than sorry"], hint: "Comparative proverb contrasting caution and remedy", definition: "https://google.com/search?q=what+does+Mieux+vaut+pr%C3%A9venir+que+gu%C3%A9rir+mean+in+French" }
 ];
 
+const storedMistakes = load('frenchMistakes', []);
+let mistakesPhrases = (Array.isArray(storedMistakes) ? storedMistakes : [])
+  .filter(p => p && p.french)
+  .map(p => ({
+    ...p,
+    answers: Array.isArray(p.answers) ? p.answers.flat() : [String(p.answers)]
+  }));
+
+function saveMistakes() {
+  try { localStorage.setItem('frenchMistakes', JSON.stringify(mistakesPhrases)); } catch {}
+}
+
+function addMistake(p) {
+  if (!p || !p.french) return;
+  if (!mistakesPhrases.some(m => m.french === p.french)) {
+    mistakesPhrases.push({
+      french: p.french,
+      answers: p.answers,
+      hint: p.hint,
+      definition: p.definition
+    });
+  }
+  saveMistakes();
+}
+
+function removeMistake(p) {
+  if (!p) return;
+  const idx = mistakesPhrases.findIndex(m => m.french === p.french);
+  if (idx !== -1) mistakesPhrases.splice(idx, 1);
+  saveMistakes();
+}
+
 const christmasPhrases = [
   { french: "Joyeux Noël", answers: ["merry christmas",  "happy christmas"], hint: "Classic December 25th greeting", definition: "https://google.com/search?q=what+does+Joyeux+No%C3%ABl+mean+in+French" },
   { french: "Bonne année", answers: ["happy new year"], hint: "January 1st wish", definition: "https://google.com/search?q=what+does+Bonne+ann%C3%A9e+mean+in+French" },
@@ -451,7 +588,7 @@ const christmasPhrases = [
   { french: "Emballer les cadeaux", answers: ["to wrap the presents",  "wrap the presents",  "to wrap the gifts",  "wrap the gifts"], hint: "Paper-and-tape task", definition: "https://google.com/search?q=what+does+Emballer+les+cadeaux+mean+in+French" },
   { french: "Décorer le sapin", answers: ["to decorate the tree",  "decorate the tree",  "to decorate the christmas tree"], hint: "Festive activity", definition: "https://google.com/search?q=what+does+D%C3%A9corer+le+sapin+mean+in+French" },
   { french: "Accrocher les décorations", answers: ["to hang the decorations",  "hang the decorations",  "to hang up the decorations"], hint: "Putting up ornaments", definition: "https://google.com/search?q=what+does+Accrocher+les+d%C3%A9corations+mean+in+French" },
-  { french: "Les décorations", answers: ["the decorations",  "decorations"], hint: "Festive adornments", definition: "https://google.com/search?q=what+does+Les+d%C3%A9corations+mean+in+French" },
+  { french: "Les décorations", answers: ["the decorations",  "decorations", "decor"], hint: "Festive adornments", definition: "https://google.com/search?q=what+does+Les+d%C3%A9corations+mean+in+French" },
   { french: "La liste de cadeaux", answers: ["the gift list",  "gift list",  "the wish list"], hint: "Wanted items", definition: "https://google.com/search?q=what+does+La+liste+de+cadeaux+mean+in+French" },
   { french: "La lettre au père Noël", answers: ["the letter to santa",  "letter to santa"], hint: "North Pole mail", definition: "https://google.com/search?q=what+does+La+lettre+au+p%C3%A8re+No%C3%ABl+mean+in+French" },
   { french: "Écrire au père Noël", answers: ["to write to santa",  "write to santa"], hint: "Childhood tradition", definition: "https://google.com/search?q=what+does+%C3%89crire+au+p%C3%A8re+No%C3%ABl+mean+in+French" },
@@ -993,7 +1130,7 @@ async function loadGif(gif) {
   return gifBlobs.get(gif);
 }
 
-document.querySelectorAll('.rightGif, .wrongGif, .sznRightGif, .sznWrongGif')
+document.querySelectorAll('.rightGif, .wrongGif')
   .forEach(g => loadGif(g).catch(() => {}));
 
 async function playGif(gif, ms, onDone) {
@@ -1131,7 +1268,7 @@ const KEY = "customPhrases";
 
 let backToScreen = 0;
 
-const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, christmas: christmasPhrases, newYears: newYearsPhrases };
+const phrasesByMode = { all: allPhrases, easy: easyPhrases, medium: mediumPhrases, hard: hardPhrases, blitz: allPhrases, custom: customPhrases, mistakes: mistakesPhrases, christmas: christmasPhrases, newYears: newYearsPhrases };
 
 const LIMITED_MODES = ['christmas', 'newYears'];
 
@@ -1170,6 +1307,11 @@ if (currentMode === 'blitz') {
 let phrases = phrasesByMode[currentMode];
 
 let savedPhrases = load('frenchSavedPhrases', {});
+for (const key of Object.keys(savedPhrases)) {
+  if (savedPhrases[key] && Array.isArray(savedPhrases[key].answers)) {
+    savedPhrases[key].answers = savedPhrases[key].answers.flat();
+  }
+}
 let current = savedPhrases[scoreKey()] ?? null;
 
 if (savedPhrases.custom && !Array.isArray(savedPhrases.custom.answers)) delete savedPhrases.custom;
@@ -1188,7 +1330,7 @@ function addToCustom() {
 };
 
 function addPhrase(french, english) {
-  
+
   customPhrases.push({ french: french.trim(), answers: english.split('/').map(s => s.trim()).filter(Boolean) });
   localStorage.setItem(KEY, JSON.stringify(customPhrases));
 };
@@ -1246,7 +1388,8 @@ function showScore() {
   };
   const MODE_NAMES = {
     christmas: 'Christmas',
-    newYears: 'New Years'
+    newYears: 'New Years',
+    mistakes: 'Review'
   };
   const labelOf = key => {
     const [base, variant] = key.split('_');
@@ -1254,9 +1397,14 @@ function showScore() {
     return variant ? `${baseName} (${VARIANT_LABELS[variant] || variant})` : baseName;
   };
   const isBlitzKey = key => key.endsWith('_blitz') || key.endsWith('_blitzListen');
-  const line = (key, s) => isBlitzKey(key)
-    ? `${labelOf(key)}: Best Streak ${s.wins} | Streak ${s.losses}`
-    : `${labelOf(key)}: Wins ${s.wins} | Losses ${s.losses} | Hints ${s.hints}`;
+  const isReviewKey = key => key.startsWith('mistakes_');
+  const line = (key, s) => {
+    const total = s.wins + s.losses;
+    const accuracy = total > 0 ? `${Math.round((s.wins / total) * 100)}%` : '0%';
+  if (isBlitzKey(key)) return `${labelOf(key)}: Best Streak ${s.wins} | Streak ${s.losses}`;
+  if (isReviewKey(key)) return `${labelOf(key)}: Cleared ${s.wins} | Missed ${s.losses} | Acc. ${accuracy}`;
+  return `${labelOf(key)}: Wins ${s.wins} | Losses ${s.losses} | Hints ${s.hints} | Acc. ${accuracy}`;
+  };
 
   const current = document.querySelector('.score');
   if (current) current.innerHTML = line(scoreKey(), score);
@@ -1379,7 +1527,7 @@ function showGameComponents(mode) {
   document.querySelector('.reset-score').hidden = false;
   document.querySelector('.reset-score2').hidden = false;
   document.querySelector('.filler').hidden = false;
-  if (!phrasesByMode[mode]) mode = 'all';
+  if (!phrasesByMode[mode] && mode !== 'mistakes') mode = 'all';
   document.getElementById("gamemode").hidden = true;
   document.getElementById("custom").hidden = true;
   document.getElementById("result").hidden = true;
@@ -1416,15 +1564,14 @@ function checkLimited(mode) {
   const isResultVisible = !document.getElementById("result").hidden;
   const active = (isGameVisible || isResultVisible) ? LIMITED_EFFECTS[activeMode] : null;
 
-  // Overlays: only the active mode's overlay shows
   for (const [name, fx] of Object.entries(LIMITED_EFFECTS)) {
-    const overlay = document.querySelector(fx.overlay);
-    if (overlay) overlay.hidden = !(active && name === activeMode);
+    document.querySelectorAll(fx.overlay).forEach(overlay => {
+      overlay.hidden = !(active && name === activeMode);
+    });
     document.body.classList.toggle(name, !!active && name === activeMode);
   }
   document.body.classList.remove('halloween');
 
-  // Buttons get the limited style only while a limited mode is showing
   document.querySelectorAll('.move-button, button, button[type="game"]').forEach(b => {
     const isResetButton = b.classList.contains('reset-score-button') || b.closest('.reset-score') || b.closest('.reset-score2');
     const isGamemodeMenuButton = b.closest('#gamemode');
@@ -1435,7 +1582,6 @@ function checkLimited(mode) {
 
   document.getElementById('mute').hidden = !active;
 
-  // Music: stop every track except the active mode's one
   for (const sound of ALL_BGM) {
     if ((!active || sound !== active.music) && (playbackRequested.get(sound) || !sound.paused)) stopMusic(sound);
   }
@@ -1458,7 +1604,7 @@ let errorFlashTimer = null;
 
 function error(mes) {
   const el = document.getElementById('error');
-  console.error(mes);
+  console.log(mes);
 
   clearTimeout(errorTimer);
   clearTimeout(errorFlashTimer);
@@ -1489,44 +1635,39 @@ function setHashQuietly(name) {
   location.hash = name;
 }
 
+const LOADING_BTNS = '.btn, #gamemode button';
+const dimmed = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.classList.contains('btn-loaded'));
+const dimmed2 = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.classList.contains('input-loaded'));
+const restoreButtons = () => {
+  dimmed.forEach(el => el.classList.add('btn-loaded'));
+  document.querySelectorAll('.btn').forEach(el => el.classList.add('btn-loaded'));
+  dimmed2.forEach(el => el.classList.add('input2-loaded'));
+  document.querySelectorAll('input').forEach(el => el.classList.add('input-loaded'));
+}
 async function startGame(mode = currentMode) {
-  const LOADING_BTNS = '.btn, #gamemode button';
-  const dimmed = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.classList.contains('btn-loaded'));
-  const restoreButtons = () => dimmed.forEach(el => el.classList.add('btn-loaded'));
+  document.documentElement.classList.add('loading-game');
+  const loadingImg = document.getElementById('loading-img-hd')
+  loadingImg.hidden = false;
   dimmed.forEach(el => el.classList.remove('btn-loaded'));
+  dimmed2.forEach(el => el.classList.remove('input-loaded'));
 
-  const backToGamemodes = text => {
-    restoreButtons();
-    error(text);
-    gamemode();
-  };
-
-    let allowed = true;
+  let allowed = true;
   if (LIMITED_MODES.includes(mode)) {
+    serverCalendar = null;
     await getServerTime();
     if (!serverCalendar) {
       restoreButtons();
+      loadingImg.hidden = true;
       error('Unable to fetch date');
       gamemode();
       return
     }
-    const year = Number(serverCalendar[0]);
-    const month = Number(serverCalendar[1]);
-    const clock = getServerClock();
-    const day = Number(serverCalendar[2]);
-    
-    const LIMITED_MONTHS = {
-      christmas: 12
-    };
-    allowed = year < 2027 && month === LIMITED_MONTHS[mode];
-    
-    if (mode === 'newYears') {
-      allowed = (month === 12 && day >= 26) || (month === 1 && day <= 7);
-    }
+    allowed = isModeLive(mode, Number(serverCalendar[0]), Number(serverCalendar[1]), Number(serverCalendar[2]));
   }
-  
+
   if (!allowed) {
     restoreButtons();
+    loadingImg.hidden = true;
     error('This mode is unavailable');
     gamemode();
     return
@@ -1548,7 +1689,7 @@ async function startGame(mode = currentMode) {
   if (mode === 'christmas') {
     try { document.querySelector('.christmasOverlay').hidden = false; }
     catch {}
-  } else if (mode === 'christmas') {
+  } else if (mode === 'newYears') {
     try { document.querySelector('.newYearsOverlay').hidden = false; }
     catch {}
   } else {
@@ -1570,15 +1711,37 @@ async function startGame(mode = currentMode) {
   showGameComponents(mode);
   phrases = phrasesByMode[mode];
   localStorage.setItem('frenchGamemode', JSON.stringify(mode));
+  if (mode === 'mistakes' && phrases.length === 0) {
+    if (blitzInterval) clearInterval(blitzInterval);
+    stopJeopardy();
+    document.getElementById('timer-display').hidden = true;
+    current = null;
+    delete savedPhrases[scoreKey()];
+    storeSavedPhrases();
+    document.querySelectorAll('button').forEach(el => el.classList.remove('btn-loaded'));
+    document.querySelectorAll('input').forEach(el => el.classList.remove('input-loaded'));
+    document.querySelector('#game .back').classList.add('btn-loaded');
+    document.getElementById('settings-btn').classList.add('btn-loaded');
+    document.querySelector('.phrase').textContent = 'No Mistakes Yet! Keep it up.';
+    document.getElementById('userInput').blur();
+    loadingImg.hidden = true;
+    document.documentElement.classList.remove('loading-game');
+    return
+  } else if (mode === 'custom') {
+    document.getElementById('defineLink').hidden = true;
+  }
 
   const saved = savedPhrases[scoreKey()];
-  if (saved && !blitzOn) {
+  const savedUsable = saved && (mode !== 'mistakes' || mistakesPhrases.some(p => p.french === saved.french));
+  if (savedUsable && !blitzOn) {
     current = saved;
     showPhrase();
   } else {
     pickPhrase();
   }
   restoreButtons();
+  document.documentElement.classList.remove('loading-game');
+  loadingImg.hidden = true;
 }
 
 function removeFromList() {
@@ -1611,9 +1774,9 @@ function custom() {
 
     const actionButton = document.createElement('button');
     actionButton.textContent = 'Remove';
-    actionButton.classList.add('r-btn-loaded');
-    actionButton.classList.add('reset-score-gamemode');
     actionButton.classList.add('r-btn');
+    actionButton.classList.add('r-btn-loaded');
+    actionButton.classList.add('red');
 
     actionButton.addEventListener('click', () => {
       deletePhrase(index);
@@ -1636,7 +1799,7 @@ function endGameBlitz(resultMsg) {
   document.getElementById("game").hidden = true;
 
   prevFrench = current.french;
-  
+
   const answerElement = document.querySelector(".correct-answer");
   answerElement.textContent = "PHRASE: " + current.french + "\n" +
   "YOUR ANSWER: " + userInput + "\n" +
@@ -1653,19 +1816,19 @@ function endGameBlitz(resultMsg) {
 
 function checkAnswer() {
   if (blitzInterval && !blitzOn) clearInterval(blitzInterval);
+  if (!current || !current.answers) { pickPhrase(); return }
 
   const userInput = document.getElementById("userInput").value;
   const isCorrect = current.answers.some(a => normalize(a) === normalize(userInput));
   const result = document.querySelector(".result-message");
-  const baseMode = currentMode.replace("Listen", "");
-  
+
   if (blitzOn) {
     if (!userInput.trim()) {
       soundRoll.play();
       pickPhrase();
       document.getElementById('userInput').value = '';
       return
-    } 
+    }
     if (isCorrect) {
       score.losses++;
       soundWin.play();
@@ -1679,6 +1842,7 @@ function checkAnswer() {
     if (!userInput.trim()) {
       invalidErr('INVALID ENTRY'); return
     }
+    const inMistakes = currentMode === 'mistakes';
     delete savedPhrases[scoreKey()];
     storeSavedPhrases();
 
@@ -1689,32 +1853,34 @@ function checkAnswer() {
 
     checkLimited();
 
-    let gif = (baseMode === 'remembrance') 
-      ? document.querySelector(isCorrect ? ".sznRightGif" : ".sznWrongGif")
-      : document.querySelector(isCorrect ? ".rightGif" : ".wrongGif");
-
+    let gif = document.querySelector('.wrongGif');
     if (isCorrect) {
       soundWin.play();
       score.wins++;
       result.textContent = "Correct!";
       result.style.color = "limegreen";
+      if (inMistakes) {
+        removeMistake(current);
+        if (mistakesPhrases.length === 0) {
+          result.textContent = "Correct! You cleared all your mistakes.";
+          document.querySelectorAll('#goAgain').forEach(e => e.classList.remove('btn-loaded'));
+          document.querySelector('#result .back').classList.add('btn-loaded');
+        }
+        else result.textContent = `Correct! ${mistakesPhrases.length} mistake${mistakesPhrases.length === 1 ? '' : 's'} left.`;
+      }
     } else {
       soundWrong.play();
       score.losses++;
+      if (!inMistakes) addMistake(current);
       result.textContent = "Incorrect.";
       result.style.color = "red";
-    }
-    
-    if (gif) {
       playGif(gif, 1300, () => {
-        if (!LIMITED_MODES.includes(currentMode)) gif.hidden = true;
-        else gif.classList.add('hidden');
-        document.getElementById("goAgain").hidden = false;
-      });
-    } else {
+      if (!LIMITED_MODES.includes(currentMode)) gif.hidden = true;
+      else gif.classList.add('hidden');
       document.getElementById("goAgain").hidden = false;
+      });
     }
-    
+
     updateScore();
     showAnswers();
     prevFrench = current.french;
@@ -1756,6 +1922,7 @@ function showPhrase() {
 }
 
 function pickPhrase() {
+  if (!phrases || phrases.length === 0) return;
   let next;
   do {
     next = phrases[Math.floor(Math.random() * phrases.length)];
@@ -1768,7 +1935,7 @@ function pickPhrase() {
 }
 
 function normalize(text) {
-  return text.trim().toLowerCase().replace(/[’‘]/g, "'")
+  return String(text ?? '').trim().toLowerCase().replace(/[’‘]/g, "'");
 }
 
 function gamemode() {
@@ -1789,25 +1956,32 @@ function gamemode() {
   document.getElementById('custom').hidden = true;
   document.getElementById('gamemode').hidden = false;
   document.getElementById('game').hidden = true;
+  document.getElementById('settings-btn').hidden = false;
+
+  restoreButtons();
   document.body.classList.remove('remembrance');
   showScoreBool(true);
   checkLimited();
+  if (mistakesPhrases.length === 0) {
+    document.getElementById('mistakesGamemode').classList.remove('btn-loaded');
+  }
 }
 
 function showAbtErrors() {
     document.getElementById('startScreen').hidden = true;
     document.getElementById('abtErrors').hidden = false;
+    document.getElementById('settings-btn').hidden = false;
 }
 
 let speechRate = load('speechRate', 0.9);
 
 function syncSpeechRate() {
-  if (speechRate === 1 || speechRate === 2) {
+  let v = null;
+  if (Number.isInteger(speechRate)) {
     v = String((Math.round(speechRate * 10) / 10) + '.0')
   } else {
     v = Math.round(speechRate * 10) / 10;
   }
-  console.log(speechRate);
   document.querySelectorAll('.speechRate').forEach(s => s.value = Math.round(speechRate * 10));
   document.querySelectorAll('.displayRate').forEach(l => l.textContent = v + 'x');
 }
@@ -1825,7 +1999,7 @@ let blitzStartTime = 0;
 
 function startBlitzCountdown() {
   if (blitzInterval) clearInterval(blitzInterval);
-  
+
   document.getElementById('hint-btn').hidden = true;
   const timerElement = document.getElementById("timer-display");
   if (!timerElement) return
@@ -1834,9 +2008,9 @@ function startBlitzCountdown() {
     if (blitzOn) {
       const elapsedTime = (performance.now() - blitzStartTime) / 1000;
       const timeLeft = Math.max(0, Math.ceil(INITIAL_TIMER_SECONDS - elapsedTime));
-      
+
       timerElement.innerHTML = `Time Left: <b>${timeLeft}s</b>`;
-      
+
       if (timeLeft <= 0) {
         endGameBlitz(document.querySelector(".result-message"));
       }
@@ -1854,11 +2028,12 @@ function showBugs() {
   document.getElementById('startScreen').hidden = true;
   document.getElementById('abtErrors').hidden = true;
   document.getElementById('bugs').hidden = false;
+    document.getElementById('settings-btn').hidden = false;
 }
 
 function hint() {
   if (blitzOn) return
-  
+
   const msg = document.getElementById('hint');
   msg.hidden = false;
   if (!current.hint && current && current.french) {
@@ -1872,17 +2047,13 @@ function hint() {
   msg.textContent = `💡 Hint: ${current.hint}`;
 }
 
-function confirmBack() {
-  document.getElementById('startScreen').hidden = true;
-  document.getElementById('popup').hidden = false;
-}
-
 async function copyLink() {
   const btn = document.getElementById('urlCopy');
   const text = 'https://bamslam1.github.io/french';
   try {
     await navigator.clipboard.writeText(text);
     btn.textContent = 'Copied!';
+    setTimeout(() => win8Flip(btn), 1400);
     setTimeout(() => btn.textContent = 'Copy URL', 1500);
   } catch (err) {
     console.error(err);
@@ -1895,7 +2066,28 @@ let lastTheme = themeSelect.selectedOptions[0] || document.getElementById('origi
 
 themeSelect.addEventListener('change', () => {
   const chosen = themeSelect.selectedOptions[0];
-  if (chosen.id !== 'customThemeOption') lastTheme = chosen;
+  if (!chosen) return;
+
+  if (chosen.id === 'customThemeOption' || chosen.value === 'custom') {
+    customTheme();
+    return;
+  }
+
+  lastTheme = chosen;
+  if (chosen.hasAttribute('data-valid')) {
+    lastValid = chosen;
+    if (chosen.value === 'none') resetTheme();
+    else applyTheme(chosen.value);
+  }
+});
+
+document.querySelectorAll('.theme-trigger').forEach(radio => {
+  radio.addEventListener('change', () => {
+    resetTheme();
+    const original = document.getElementById('originalThemeOption');
+    original.selected = true;
+    lastTheme = original;
+  });
 });
 
 function customTheme() {
@@ -1911,7 +2103,7 @@ function customTheme() {
 
     document.removeEventListener('mousedown', closeOnOutsideClick);
     document.getElementById('customThemeRow').hidden = true;
-    if (prevHash === '#theme') setHashQuietly('start');
+    if (prevHash === '#theme' || prevHash === null) setHashQuietly('start');
       else setHashQuietly(prevHash);
       prevSelected.selected = true;
     }
@@ -1929,7 +2121,7 @@ function setCustomTheme() {
   const rgb2 = document.getElementById('customThemeRgb2').value;
   const rgb3 = document.getElementById('customThemeRgb3').value;
   applyTheme(`rgb(${Number(rgb1) || 0}, ${Number(rgb2) || 0}, ${Number(rgb3) || 0})`);
-};
+}
 
 function cameFromProjects() {
   const KEY = 'cameFromProjects';
@@ -1971,18 +2163,86 @@ if (cameFromProjects()) {
 
 let themeColor = null;
 
+const BTN_MIN_CONTRAST = 2.5;
+const BTN_COLORS = [
+  { rgb: [76, 175, 80], vars: ['--green-base', '--green-hover', '--green-active'] },
+  { rgb: [237, 40, 40], vars: ['--red-base', '--red-hover', '--red-active'] }
+];
+const BTN_VARS = ['--btn-border'].concat(...BTN_COLORS.map(c => c.vars));
+
+function colorToRgb(color) {
+  const probe = document.createElement('div');
+  probe.style.color = color;
+  document.body.appendChild(probe);
+  const m = getComputedStyle(probe).color.match(/\d+/g);
+  probe.remove();
+  return m ? m.slice(0, 3).map(Number) : null;
+}
+
+function luminance([r, g, b]) {
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a, b) {
+  const l1 = luminance(a);
+  const l2 = luminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function mixRgb(a, b, t) {
+  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+}
+
+function shiftForContrast(base, bg) {
+  for (const target of [[0, 0, 0], [255, 255, 255]]) {
+    for (let t = 0.05; t <= 0.95; t += 0.05) {
+      const c = mixRgb(base, target, t);
+      if (contrastRatio(c, bg) >= BTN_MIN_CONTRAST) return c;
+    }
+  }
+  return contrastRatio([0, 0, 0], bg) > contrastRatio([255, 255, 255], bg) ? [0, 0, 0] : [255, 255, 255];
+}
+
+function applyButtonContrast(bg) {
+  const root = document.documentElement.style;
+  BTN_VARS.forEach(p => root.removeProperty(p));
+  if (!bg) return;
+
+  let needsBorder = false;
+  BTN_COLORS.forEach(({ rgb, vars }) => {
+    if (contrastRatio(rgb, bg) >= BTN_MIN_CONTRAST) return;
+    needsBorder = true;
+    const base = shiftForContrast(rgb, bg);
+    const css = c => `rgb(${c.join(', ')})`;
+    root.setProperty(vars[0], css(base));
+    root.setProperty(vars[1], css(mixRgb(base, [255, 255, 255], 0.08)));
+    root.setProperty(vars[2], css(mixRgb(base, [0, 0, 0], 0.2)));
+  });
+
+  if (needsBorder) {
+    const border = contrastRatio([0, 0, 0], bg) > contrastRatio([255, 255, 255], bg) ? '#000000' : '#ffffff';
+    root.setProperty('--btn-border', `2px solid ${border}`);
+  }
+}
+
 function applyTheme(color) {
   if (color) themeColor = color;
-  // No theme picked yet (page load, or Text Outline toggled): judge the background that is
-  // actually showing, so light/dark mode and the CSS defaults are respected.
-  const bg = themeColor || getComputedStyle(document.body).backgroundColor;
+  if (!themeColor) {
+    const r = document.documentElement.style;
+    ['--bg-color', '--text-color', '--text-outline'].forEach(p => r.removeProperty(p));
+    r.setProperty('--text-outline-width', '0');
+    applyButtonContrast(colorToRgb(getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim() || 'white'));
+    return true;
+  }
+  const bg = themeColor;
   const probe = document.createElement('div');
   probe.style.color = bg;
   document.body.appendChild(probe);
   const m = getComputedStyle(probe).color.match(/\d+/g);
   probe.remove();
   if (!m) return false;
-  
+
   const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   const [r, g, b] = m.map(Number);
   const bgL = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -1997,24 +2257,27 @@ function applyTheme(color) {
   root.style.setProperty('--text-color', useBlack ? '#000000' : '#ffffff');
   root.style.setProperty('--text-outline', useBlack ? '#ffffff' : '#000000');
   root.style.setProperty('--text-outline-width', best < 7 ? '0.08em' : '0');
+  applyButtonContrast([r, g, b]);
   return true;
 }
 
 function resetTheme() {
   themeColor = null;
-  ['--bg-color', '--text-color', '--text-outline', '--text-outline-width'].forEach(p => document.documentElement.style.removeProperty(p));
+  ['--bg-color', '--text-color', '--text-outline', '--text-outline-width'].concat(BTN_VARS).forEach(p => document.documentElement.style.removeProperty(p));
 }
 
 function showSettings() {
   setHashQuietly('settings');
+  restoreButtons();
   document.getElementById('settings').hidden = false;
   document.getElementById('settings-btn').hidden = true;
   document.getElementById('startScreen').hidden = true;
   document.getElementById('gamemode').hidden = true;
   document.getElementById('game').hidden = true;
-  document.getElementById('text-outline').checked = localStorage.getItem('text-outline') === 'true';
-  document.getElementById('energy-saver').checked = energySaver === true;
-  document.getElementById('fps-counter-checkbox').checked = localStorage.getItem('fps-counter') === 'true';
+  document.getElementById('result').hidden = true;
+  document.getElementById('text-outline').checked = textOutline;
+  document.getElementById('energy-saver').checked = energySaver;
+  document.getElementById('fps-counter-checkbox').checked = showFps;
 }
 
 function setSettings() {
@@ -2028,7 +2291,6 @@ function setSettings() {
   document.getElementById('apply-settings').classList.remove('btn-loaded');
   document.getElementById('apply-settings-and-exit').classList.remove('btn-loaded');
 
-  // ITEMS TO SAVE //
   localStorage.setItem('text-outline', document.getElementById('text-outline').checked);
   textOutline = document.getElementById('text-outline').checked === true;
   localStorage.setItem('energy-saver', document.getElementById('energy-saver').checked);
@@ -2050,10 +2312,15 @@ function settingChanged() {
 
 function clearData(btn) {
   resetAllScore();
+  mistakesPhrases.length = 0;
+  saveMistakes();
   try {
     btn.textContent = 'Cleared!';
-    setTimeout(() => btn.textContent = 'Clear All Site Data', 1500);
-  } catch {}
+    setTimeout(() => {
+      win8Flip(btn);
+      setTimeout(() => { btn.textContent = 'Clear All Data On This Site'; }, 100 );
+    }, 1500);
+    } catch {}
 }
 
 function isTextOutlineActive() {
@@ -2071,49 +2338,22 @@ function applyTextOutline() {
 
 function updateModeSchedules() {
   if (!serverCalendar) return;
-  const year = Number(serverCalendar[0]);
+  const year  = Number(serverCalendar[0]);
   const month = Number(serverCalendar[1]);
-  const day = Number(serverCalendar[2]);
+  const day   = Number(serverCalendar[2]);
 
-  const SCHEDULE = {
-    christmas: { year: 2026, month: 12, label: 'Dec 1 – Dec 31', daysInMonth: 31 },
-    newYears:  { label: 'Dec 26 – Jan 10' }
-  };
-
-  document.querySelectorAll('.mode-dates').forEach(el => {
-    const mode = el.dataset.mode;
-    const info = SCHEDULE[mode];
-    if (!info) return;
-    const btn = el.closest('button');
-
-    if (mode === 'newYears') {
-      if (month === 12 && day >= 26) {
-        el.textContent = `Live • ${41 - day}d left`;
-        if (btn) btn.style.opacity = '1';
-      } else if (month === 1 && day <= 10) {
-        const daysLeft = 10 - day;
-        el.textContent = daysLeft === 0 ? 'Ends tonight!' : `Live • ${daysLeft}d left`;
-        if (btn) btn.style.opacity = '1';
-      } else if (month === 12 && day < 26) {
-        el.textContent = 'Starts Dec 26';
-        if (btn) btn.style.opacity = '0.55';
-      } else {
-        el.textContent = 'Ended Jan 10';
-        if (btn) btn.style.opacity = '0.55';
-      }
-      return;
-    }
-
-    if (year === info.year && month === info.month) {
-      const daysLeft = info.daysInMonth - day;
-      el.textContent = daysLeft === 0 ? 'Ends tonight!' : `Live • ${daysLeft}d left`;
-      if (btn) btn.style.opacity = '1';
-    } else if (year > info.year || (year === info.year && month > info.month)) {
-      el.textContent = `Ended ${info.label.split(' – ')[1]}`;
-      if (btn) btn.style.opacity = '0.55';
+  Object.keys(LIMITED_SCHEDULE).forEach(mode => {
+    const label = document.querySelector(`.mode-dates[data-mode="${mode}"]`);
+    if (!label) return;
+    const s = LIMITED_SCHEDULE[mode];
+    const today = ymd(year, month, day);
+    if (isModeLive(mode, year, month, day)) {
+      const left = daysLeftInMode(mode, year, month, day);
+      label.textContent = left === 0 ? 'Ends tonight!' : `Live \u2022 ${left}d left`;
+    } else if (today < ymd(...s.start)) {
+      label.textContent = `Starts ${new Date(Date.UTC(2000, s.start[1] - 1, s.start[2])).toLocaleString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
     } else {
-      el.textContent = `Starts ${info.label.split(' – ')[0]}`;
-      if (btn) btn.style.opacity = '0.55';
+      label.textContent = 'Ended';
     }
   });
 }
@@ -2223,15 +2463,17 @@ const WIN8_NAV = [
   '#startScreen a[href^="#"] > button',
   '#gamemode button:not(.r-btn)',
   '#game .back',
-  '#game button[onclick^="custom"]',
+  '#game .submit',
+  '#game .reroll',
+  '#editPhrasesBtn',
   '#custom .back',
-  '#custom button[onclick^="if (customPhrases"]',
+  '#playCustomPhrasesBtn',
   '#result .back',
   '#goAgain',
   '#abtErrors a[href^="#"] > button',
   '#bugs a[href^="#"] > button',
   '#settings-btn',
-  '#settings button[onclick^="setPrevHash"]',
+  '#cancelSettingsBtn',
   '#apply-settings-and-exit'
 ].join(',');
 const WIN8_SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'settings'];
@@ -2262,7 +2504,7 @@ async function win8Zoom(btn) {
     fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
     color: cs.color, backgroundColor: cs.backgroundColor, boxShadow: cs.boxShadow
   });
-  back.style.backgroundColor = cs.backgroundColor;  // the tile fills the screen in its own colour
+  back.style.backgroundColor = cs.backgroundColor;
   Object.assign(stage.style, {
     left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px'
   });
@@ -2288,13 +2530,13 @@ async function win8Zoom(btn) {
     });
 
     win8Bypass = true;
-    try { btn.click(); } finally { win8Bypass = false; }
+    try { (btn.closest('a[href]') || btn).click(); } finally { win8Bypass = false; }
 
     const start = performance.now();
     await new Promise(resolve => {
       const tick = () => {
         const now = performance.now();
-        const loading = document.documentElement.classList.contains('loading');
+        const loading = document.documentElement.classList.contains('loading') || document.documentElement.classList.contains('loading-game');
         if (changed && now - lastChange > 150) return resolve();
         if (!changed && !loading && now - start > 600) return resolve();
         if (now - start > 4000) return resolve();
@@ -2314,33 +2556,25 @@ async function win8Zoom(btn) {
 }
 
 document.addEventListener('click', e => {
-  if (win8SwallowClick) {
-    win8SwallowClick = false;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return;
-  }
   if (win8Bypass) return;
-  if (win8Busy) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return;
-  }
   const btn = win8Target(e);
-  if (btn && win8Allowed() && !win8Dimmed(btn) && btn.matches(WIN8_NAV)) {
+  if (!btn || !win8Allowed() || win8Dimmed(btn)) return;
+
+  if (btn.matches(WIN8_NAV)) {
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (win8Busy) return;
     win8Zoom(btn);
-    return;
+  } else {
+    win8Flip(btn);
   }
-  win8Flip(btn);
 }, true);
 
 let setShowFps = () => {};
 
 function createFpsCounter() {
   const badge = document.getElementById('fps-counter');
-  
+
   let prevTime = performance.now();
   let latestDelta = 0;
   let minFps = Infinity;
@@ -2426,7 +2660,7 @@ function createFpsCounter() {
 
 createFpsCounter();
 
-// SMOOTH TAB FOCUS ARROW //
+
 (function setupFocusArrow() {
   const arrow = document.createElement('div');
   arrow.id = 'focus-arrow';
@@ -2524,20 +2758,6 @@ createFpsCounter();
   window.addEventListener('scroll', updateArrowPosition, { passive: true });
 })();
 
-// REST OF CODE IS ME //
-
-// END OF CODE //
-
-let lastValid = null;
-addEventListener('click', e => {
-  const option = e.target.closest ? e.target.closest('option') : null;
-  if (!option || !option.hasAttribute('data-valid')) return;
-
-  lastValid = option;
-  if (option.value === 'none') resetTheme();
-  else applyTheme(option.value);
-});
-
 const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme', 'settings'];
 
 const ROUTES = {
@@ -2562,22 +2782,25 @@ function routeFromHash() {
   }
 }
 
-routeFromHash();
 window.addEventListener('hashchange', routeFromHash);
 
-document.querySelectorAll('.btn, .theme-btn').forEach(element => {
-  if (element.id !== 'apply-settings' && element.id !== 'apply-settings-and-exit') {
+document.querySelectorAll('.btn, .theme-btn, .r-btn').forEach(element => {
+  if (
+    element.id !== 'apply-settings' &&
+    element.id !== 'apply-settings-and-exit'
+  ) {
     element.classList.add('btn-loaded');
   }
 });
+
 document.querySelectorAll('.r-btn').forEach(element => {
-  element.classList.add('r-btn-loaded');
+    element.classList.add('r-btn-loaded');
 });
 
 document.querySelectorAll('input[type="number"]').forEach(input => {
     input.addEventListener('input', () => {
       input.value = input.value.replace(/\D/g, '');
-      
+
       if (Number(input.value) > 255) {
         input.value = 255;
       }
@@ -2587,44 +2810,168 @@ document.querySelectorAll('input[type="number"]').forEach(input => {
 document.querySelectorAll('.customTheme').forEach(() => {
   addEventListener('paste', (event) => {
     const pastedText = (event.clipboardData || window.clipboardData).getData('text');
-    
+
     const numbers = pastedText.match(/\d+/g);
 
     if (numbers && numbers.length >= 3) {
       event.preventDefault();
-      
+
       document.getElementById('customThemeRgb1').value = Math.min(255, Number(numbers[0]));
       document.getElementById('customThemeRgb2').value = Math.min(255, Number(numbers[1]));
       document.getElementById('customThemeRgb3').value = Math.min(255, Number(numbers[2]));
-      
+
       document.getElementById('customThemeRgb3').focus();
     }
   });
 });
 
 function setFavicon() {
-const now = new Date();
+  const icon = document.getElementById('favicon');
+  if (!icon) return;
 
-const year = now.getFullYear();
-const month = now.getMonth() + 1;
-const day = now.getDate();
+  if (serverCalendar) {
+    year = Number(serverCalendar[0]);
+    month = Number(serverCalendar[1]);
+    day = Number(serverCalendar[2]);
+  } else {
+    const local = new Date();
+    year = local.getFullYear();
+    month = local.getMonth() + 1;
+    day = local.getDate();
+  }
 
-try {if (month > 11 && day > 20 || year > 2026 && month < 4) {
-  document.getElementById('favicon').href = "Images/December/favicon-winter.ico";
-} else if (year === 2026) {
-  document.getElementById('favicon').href = "Images/November/favicon-thanksgiving.ico";
-} else {
-  document.getElementById('favicon').href = "Images/favicon-icon.ico";
-}} catch { console.warn('FAVICON NOT SET (RETRYING...)'); setFavicon(); }
+  const isWinter =
+    (month === 12 && day >= 21) ||
+    month === 1 ||
+    month === 2 ||
+    (month === 3 && day <= 19);
+
+  const isPastMarch19 =
+    (month === 3 && day > 19) ||
+    (month > 3 && month < 11);
+
+  if (isWinter) {
+    icon.href = "Images/December/favicon-winter.ico";
+    document.getElementById('loading-img-hd').src = "Images/December/favicon-winter.png";
+  } else if (isPastMarch19) {
+    icon.href = "Images/favicon-icon.ico";
+    document.getElementById('loading-img-hd').src = "Images/favicon-icon.png";
+  } else {
+    icon.href = "Images/November/favicon-thanksgiving.ico";
+    document.getElemetById('loading-img-hd').src = "Images/November/favicon-thanksgiving.png";
+  }
 }
 setFavicon();
 
+function playCustom() {
+  if (customPhrases === allPhrases) custom();
+  else if (customPhrases.length === 0) {
+    error('Cannot Play With No Phrases');
+    custom();
+  } else {
+    startGame('custom');
+  }
+}
 
-// END LOADING //
+function playAgain() {
+  if (currentMode === 'mistakes' && mistakesPhrases.length === 0) {
+    gamemode();
+  } else {  
+    pickPhrase();
+    startGame();
+  }
+}
+
+const link = document.getElementById("discussBtn");
+
+if (link) {
+  link.addEventListener("click", async (e) => {
+    e.preventDefault();
+    const originalText = link.textContent;
+    link.textContent = "Opening...";
+    document.documentElement.classList.add('loading');
+    document.getElementById('error').hidden = false;
+    document.getElementById('error').textContent = 'Loading...';
+    document.getElementById('loading-img-hd').hidden = false;
+
+    const proto = "https://";
+    const ghHost = ["github", "com"].join(".");
+    const fallbackUrl = `${proto}${ghHost}/bamslam1/french/discussions`;
+
+    try {
+      const apiHost = ["api", "rss2json", "com"].join(".");
+      const apiUrl = new URL(`${proto}${apiHost}/v1/api.json`);
+      apiUrl.searchParams.set("rss_url", `${fallbackUrl}.atom`);
+
+      const response = await fetch(apiUrl.toString());
+      const data = await response.json();
+
+      if (data.status === "ok" && data.items && data.items.length > 0) {
+        const targetUrl = new URL(data.items[0].link);
+        if (targetUrl.hostname === 'github.com') {
+          window.location.href = targetUrl.toString();
+        } else {
+        window.location.href = fallbackUrl;
+        }
+      }
+      } catch (err) {
+      link.textContent = originalText;
+      window.location.href = fallbackUrl;
+    }
+  });
+}
+
+const BUTTON_ACTIONS = [
+  ['.reset-score',                      () => { score.wins = 0; score.losses = 0; updateScore(); }],
+  ['.reset-score2',                     () => resetAllScore()],
+  ['#settings-btn',                     () => showSettings()],
+
+  ['#urlCopy',                          () => copyLink()],
+  ['#startScreen [data-page="game"]',   () => gamemode()],
+
+  ['#gamemode button[data-mode]',       btn => startGame(btn.dataset.mode)],
+  ['#playCustomBtn',                    () => playCustom()],
+  ['#gamemode .r-btn',                  () => resetAllScore()],
+
+  ['#game .back',                       () => gamemode()],
+  ['#mute',                             () => toggleMute()],
+  ['#game .submit',                     e => { checkAnswer();}],////////////////////
+  ['#game .reroll',                     () => reroll()],
+  ['#editPhrasesBtn',                   () => custom()],
+  ['#hint-btn',                         btn => { score.hints++; updateScore(); btn.hidden = true; hint(); }],
+  ['#game .listenControls > button',    () => speak()],
+
+  ['#custom .back',                     () => {
+    document.getElementById('custom').hidden = true;
+    document.getElementById('gamemode').hidden = false;
+  }],
+  ['#addCustomBtn',                     () => addToCustom()],
+  ['#playCustomPhrasesBtn',             () => playCustom()],
+  ['#custom .r-btn',                    () => removeFromList()],
+
+  ['#result .back',                     () => playAgain()],
+  ['#result button[data-page="result"]:not(.back)', () => playAgain()],
+  ['#result .listenControls > button',  () => speak(prevFrench || current?.french)],
+
+  ['#cancelSettingsBtn',                () => { setPrevHash(); document.getElementById('settings-btn').hidden = false; }],
+  ['#clearDataBtn',                     btn => clearData(btn)],
+  ['#apply-settings',                   () => setSettings()],
+  ['#apply-settings-and-exit',          () => { setSettings(); setPrevHash(); }],
+  ['#hardReloadBtn',                    () => hardReload()],
+  ['#settings label.opt',               () => settingChanged()],
+
+  ['#customThemeOption',                () => {}]
+];
+
+BUTTON_ACTIONS.forEach(([selector, action]) => {
+  document.querySelectorAll(selector).forEach(el => {
+    el.addEventListener('click', () => action(el));
+  });
+});
 
 document.addEventListener('click', function(e) {
   const unloadedBtn = e.target.closest('.btn:not(.btn-loaded)');
-  
+
   if (unloadedBtn) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -2636,5 +2983,27 @@ applyTextOutline();
 
 document.querySelector('.select').hidden = false;
 document.querySelector('.select-temp').hidden = true;
-document.getElementById('error').hidden = true;
-document.documentElement.classList.remove('loading');
+document.querySelector('.loading-img').hidden = true;
+if (!document.documentElement.classList.contains('loading-game')) {
+  document.getElementById('error').hidden = true;
+  document.getElementById('loading-img-hd').hidden = true;
+  document.documentElement.classList.remove('loading');
+} else {
+  document.getElementById('loading-img-hd').hidden = false;
+}
+
+routeFromHash();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+
+Object.assign(window, {
+  customTheme,
+  setCustomTheme,
+  checkAnswer,
+  addToCustom
+});
+})();
