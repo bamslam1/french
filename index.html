@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <title>FrançaisFlash</title>
-    <link rel="stylesheet" href="Styles/style.css?v=13.1.5">
-    <link id="favicon" rel="icon" type="image/png" href="Images/favicon-icon.ico" size="any">
+    <link rel="stylesheet" href="Styles/style.css?v=13.3.5">
+    <link id="favicon" rel="icon" type="image/ico" href="Images/favicon-icon.ico" size="any">
     <meta name="viewport" content="width=device-width, initial-scale=1">
   </head>
   <body>
@@ -51,7 +51,7 @@
         If the problem persists, try a current version of a modern browser such as
         <a href="https://www.google.com/chrome/" target="_blank" rel="noopener noreferrer">Google Chrome</a>.
         If the problem persists after updating to the newest version, please visit
-        <a href="https://github.com/bamslam1/french/issues">https://github.com/bamslam1/french/issues</a> to report a bug.
+        <a href="https://github.com/bamslam1/french/issues">https://github.com/bamslam1/french/issues</a> to report a bug. You can discuss anything related to this site at <a href="https://github.com/bamslam1/french/discussions/14">https://github.com/bamslam1/french/discussions/14</a> Release notes are available at <a href="https://github.com/bamslam1/rps/releases">https://github.com/bamslam1/rps/releases</a>
       </p>
       <input type="radio" name="theme" id="force-dark" class="theme-trigger">
       <input type="radio" name="theme" id="force-light" class="theme-trigger">
@@ -64,8 +64,8 @@
       <div id="fps-counter" hidden>
         FPS: -- (--.-ms) | Low: -- | High: --
       </div>
-      <button class="select-temp">Change Theme</button>
-      <select class="select" hidden>
+      <button class="select-temp utility">Change Theme</button>
+      <select class="select utility" hidden>
         <option id="originalThemeOption" value="" selected disabled style="cursor: not-allowed;">Change Theme</option>
         <option for="force-dark" data-valid value="black" style="background-color: black; color: white;">Black</option>
         <option data-valid value="white" style="background-color: white;">White</option>
@@ -76,7 +76,7 @@
         <option data-valid value="limegreen" style="background-color: limegreen;">Light Green</option>
         <option data-valid value="purple" style="background-color: purple; color: white;">Purple</option>
         <option data-valid value="yellow" style="background-color: yellow;">Yellow</option>
-        <option id="customThemeOption" style="background-color: dimgrey;" onclick="customTheme();">Custom</option>
+        <option id="customThemeOption" style="background-color: dimgrey;">Custom</option>
       </select>
       <div id="customThemeRow" hidden>
         <!--<label for="customThemeRgb1">Enter RGB Value. Click anywhere to dismiss.</label>-->
@@ -123,115 +123,123 @@
           placeholder="BLUE">
       </div>
 
-    <p class="ver">v13.2.5</p>
-    <!--<div class="scoreGroup transitionOut" onmouseenter="mouseIn = true; setTimeout(() => {}, 3000); if (mouseIn === true) {startFade(this, 2000);};" onmouseleave="mouseIn = false; this.classList.remove('hidden');">-->
+    <p class="ver">v13.3.5</p>
       <p class="score">Loading...</p>
-      <button class="reset-score r-btn" onclick="score.wins = 0; score.losses = 0; updateScore();">Reset Score</button>
+      <button class="reset-score r-btn">Reset Score</button>
 
-      <button class="reset-score2 r-btn" onclick="resetAllScore();">Reset All Score</button>
+      <button class="reset-score2 r-btn">Reset All Score</button>
 
-      <a href="https://github.com/bamslam1/french/issues" target="_blank" rel="noopener noreferer" class="report-a"><button class="report-btn btn-loaded" title="Press new issue to create a report">Report a Bug</button></a>
+      <a href="https://github.com/bamslam1/french/issues" target="_blank" rel="noopener noreferer" class="report-a"><button class="report-btn utility btn-loaded" title="Press new issue to create a report">Report a Bug</button></a>
 
-      <button class="btn" id="settings-btn" onclick="showSettings();">Settings</button>
+      <button class="utility btn" id="settings-btn">Settings</button>
       
       <p id="error">Loading...</p>
+      <img src="Images/favicon-icon.ico" size="any" class="loading-img" loading="lazy">
+      <img src="Images/favicon-icon.png" class="loading-img" id="loading-img-hd" loading="lazy" hidden>
       <main>
         <img src="Images/December/christmas-overlay.webp" class="overlay christmasOverlay" id="christmasOverlay" loading="lazy" hidden>
-        <img src="Images/December/christmas-vertical.webp" class="overlay christmasOverlay-v" id="christmasOverlay-v" loading="lazy" hidden>
+        <img src="Images/December/christmas-vertical.webp" class="overlay christmasOverlay" id="christmasOverlay-v" loading="lazy" hidden>
 
         <img src="Images/December/new-years-overlay.webp" class="overlay newYearsOverlay" id="newYearsOverlay" loading="lazy" hidden>
-        <img src="Images/December/new-years-vertical.webp" class="overlay newYearsOverlay-v" id="newYearsOverlay-v" loading="lazy" hidden>
+        <img src="Images/December/new-years-vertical.webp" class="overlay newYearsOverlay" id="newYearsOverlay-v" loading="lazy" hidden>
         <div id="startScreen" hidden>
-          <a href="https://bamslam1.github.io/my-projects" hidden><button class="btn" id="projects-btn-prev" onclick="//confirmBack();">Back</button></a>
+          <a href="https://bamslam1.github.io/my-projects" hidden><button class="btn" id="projects-btn-prev">Back</button></a>
           <h1 class="title">FrançaisFlash</h1>
           <p>
-            This game is designed to help you practice your French skills by providing a French phrase or word and you answer them in the input field. Your score is saved by each gamemode. Reloading the site will bring your most recently played gamemode's score up. Reloading the site will not result in a free phrase reroll (Patched in <a href="https://github.com/bamslam1/french/releases/tag/v5.2.3" target="_blank" rel="noopener noreferer">v5.2.3</a>).<br><br>Please note that rerolling the phrase will take off one point. AI was used in certain places.
+            Put your French to the test by translating each word or phrase as fast as you can! Every gamemode tracks its own score, and reloading picks up right where you left off—no free rerolls allowed (patched in <a href="https://github.com" target="_blank" rel="noopener noreferrer">v5.2.3</a>).<br><br>Watch your points: rerolling costs 1 point, and AI helped bring parts of this game to life. Powered by <a href="https://time.now" target="_blank" rel="noopener noreferrer">time.now</a> as a rock-solid fallback, limited-time modes stay ready whenever you are!
           </p>
           <a href="https://bamslam1.github.io/my-projects"><button class="btn" id="projects-btn">Other Projects</button></a>
-          <button class="btn btn-loaded" id="urlCopy" onclick="copyLink();">Copy URL</button>
-          <button class="btn" data-page="game" onclick="gamemode();">Start Game</button>
+          <button class="btn btn-loaded" id="urlCopy">Copy URL</button>
+          <button class="btn" data-page="game">Start Game</button>
           <br><br>
-          <a href="https://github.com/bamslam1/french/discussions/14" target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users">Discussion Page</button></a>
+          <a target="_blank" rel="noopener noreferer"><button class="btn" title="Talk about the website changes and other features of this site with other users" id="discussBtn">Discussion Page</button></a>
           <a href="#errors"><button class="abtErrors btn">More About Errors</button></a>
           <a href="#bugs"><button class="btn">Known Bugs</button></a>
         </div>
 
         <div id="gamemode" hidden>
-          <a href="#start"><button class="btn btn-loaded">Back</button></a>
+          <a href="#start"><button class="btn btn-loaded back">Back</button></a>
           <h1>Choose Gamemode</h1>
           <label class="opt txt" title="30 seconds. Answer as many as you can in a row. No hints."><input type="checkbox" id="blitzToggle"> ⚡<span> Blitz</span></label>
           <br>
           <label class="opt txt" title="The phrase is hidden. You hear it and type the English."><input type="checkbox" id="listenToggle"> 🎧<span> Listen only</span></label>
           <br><br>
-          <button class="btn btn-loaded" onclick="startGame('easy');">Easy</button>
-          <button class="btn btn-loaded" onclick="startGame('medium');">Medium</button>
-          <button class="btn btn-loaded" onclick="startGame('hard');">Hard</button>
-          <button class="btn btn-loaded" onclick="startGame('all');">All</button>
-          <button class="btn btn-loaded" onclick="if (customPhrases === allPhrases) {custom();} else if (customPhrases.length === 0) {console.log('Cannot Play With No Phrases'); custom();} else {startGame('custom');};">Custom</button>
+          <button class="btn btn-loaded" data-mode="easy">Easy</button>
+          <button class="btn btn-loaded" data-mode="medium">Medium</button>
+          <button class="btn btn-loaded" data-mode="hard">Hard</button>
+          <button class="btn btn-loaded" data-mode="all">All</button>
+          <button class="btn btn-loaded" id="playCustomBtn">Custom</button>
+          <button class="btn btn-loaded" data-mode="mistakes">Review Mistakes</button>
           <br><br>
+
           <h2>Limited Time</h1>
-          <button style="cursor: pointer;" onclick="startGame('christmas')">
-          🎄 Christmas <small class="mode-dates" data-mode="christmas">Dec 1 – Dec 31</small>
+          <button class="btn btn-loaded" data-mode="christmas">
+            🎄 Christmas <small class="mode-dates" data-mode="christmas">Dec 1 - Dec 31</small>
           </button>
-          <button style="cursor: pointer;" onclick="startGame('newYears')">
-          🎆 New Years <small class="mode-dates" data-mode="newYears">Dec 26 – Jan 10</small>
+          <button class="btn btn-loaded" data-mode="newYears">
+            🎆 New Year's <small class="mode-dates" data-mode="newYears">Dec 26 - Jan 10</small>
           </button>
           <br><br>
           <p class="allScore space"></p>
-          <button class="red r-btn" onclick="resetAllScore();">Reset All Score</button>
+          <button class="red r-btn">Reset All Score</button>
         </div>
 
         <div id="game" hidden>
-          <button type="game" class="back btn" onclick="gamemode();">Back</button>
-          <button type="game" class="btn" id="mute" onclick="toggleMute();">🔊</button>
+          <button type="game" class="back btn">Back</button>
+          <button type="game" class="btn utility" id="mute">🔊</button>
           <p id="timer-display">Loading...</p>
           <span lang="fr" translate="no"><p class="phrase">Loading...</p></span>
           <p id="hint"></p>
           <div class="answer-row">
-          <input type="text" id="userInput" placeholder="Type english here" onkeypress="if(event.key === 'Enter') checkAnswer();"/>
-          <button type="game" class="submit btn" onclick="checkAnswer();">Submit</button>
-          <button type="game" class="reroll btn" onclick="reroll(false);">Reroll</button>
-          <button type="game" class="btn" onclick="custom();">Edit Phrases</button>
-          <button class="btn" onclick="score.hints++; updateScore(); this.hidden = true; hint();" id="hint-btn">Hint</button>
+          <span class="input-wrapper" id="userInputWrapper"><input type="text" id="userInput" placeholder="Type english here" onkeypress="if(event.key === 'Enter') document.querySelector('.submit').click();"/></span>
+          <button type="game" class="submit btn">Submit</button>
+          <button type="game" class="reroll btn">Reroll</button>
+          <button type="game" class="btn" id="editPhrasesBtn">Edit Phrases</button>
+          <button class="btn" id="hint-btn">Hint</button>
           </div>
           <div class="listenControls">
-            <button type="game" class="btn btn-loaded" id="speech" onclick="speak();">🔊 Listen</button>
+            <button type="game" class="btn btn-loaded" id="speech">🔊 Listen</button>
             <div id="listenRateBig" title="Change the speech rate">
-              <input type="range" class="speechRate" name="volume" min="1" max="20">
+              <span class="input-wrapper"><input type="range" class="speechRate inputLoaded" name="volume" min="1" max="20"></span>
               <label class="displayRate"></label>
             </div>
             <div id="listenRateSmall" title="Change the speech rate">
-              <input type="range" class="speechRate" name="volume" min="1" max="20">
+              <span class="input-wrapper"><input type="range" class="speechRate inputLoaded" name="volume" min="1" max="20"></span>
               <label class="displayRate"></label>
             </div>
           </div>
-          
+          <span class="filler-bottom"></span>
         </div>
 
         <div id="custom" hidden>
-          <button class="back btn" onclick="gamemode();">Back</button>
+          <button class="back btn">Back</button>
           <br><br>
           <input type="text" placeholder="French Here" id="frenchCustom" onkeypress="if(event.key === 'Enter') document.getElementById('englishCustom').focus();">
+          
           <input type="text" placeholder="English Here" id="englishCustom" onkeydown="
           if(event.key === 'Enter') {addToCustom();} else if (event.key === 'Backspace' && document.getElementById('englishCustom').value === '') {document.getElementById('frenchCustom').focus();}">
-          <button class="btn" onclick="addToCustom();">Add</button>
+
+          <input type="text" placeholder="Hint here" id="englishCustom" onkeydown="
+          if(event.key === 'Enter') {addToCustom();} else if (event.key === 'Backspace' && document.getElementById('englishCustom').value === '') {document.getElementById('frenchCustom').focus();}">
+          <button class="btn" id="addCustomBtn">Add</button>
+          <br>
+          <p>You can add multiple answers by adding a slash ("/"). For example, adding "hello / hi / greetings" to the answers box will accept the answers hello, hi, and greetings when playing in custom mode. <b>This does not work on the other text boxes.</b></p>
+          <br>
+          <button class="btn" id="playCustomPhrasesBtn">Play With These Phrases</button>
           <br><br>
-          <button class="btn" onclick="if (customPhrases === allPhrases) {custom();} else if (customPhrases.length === 0) {console.warn('Cannot Play With No Phrases');} else {startGame('custom');};">Play With These Phrases</button>
-          <br><br>
-          <button class="red r-btn" onclick="removeFromList();">Remove All</button>
+          <button class="red r-btn">Remove All</button>
           <ul id="items"></ul>
         </div>
 
         <div id="result" hidden>
-          <button class="back btn" onclick="startGame();">Back</button>
+          <button class="back btn" data-page="result" id="goAgain">Back</button>
           <img src="https://media.tenor.com/Wlu-ZlnW7QYAAAAj/no-dislike.gif" class="wrongGif" alt="Incorrect GIF" loading="lazy" hidden>
           <p class="result-message space"></p>
           <p class="correct-answer space"></p>
           <a id="defineLink" href="#" target="_blank" rel="noopener"><button id="defineBtn" class="btn btn-loaded">Define</button></a>
-          <button class="btn" data-page="result" onclick="
-          pickPhrase(); startGame();" id="goAgain">Play Again</button>
+          <button class="btn" data-page="result" id="goAgain">Play Again</button>
           <div class="listenControls">
-            <button class="btn-loaded" id="speech" onclick="speak(prevFrench || current?.french);">🔊 Listen</button>
+            <button class="btn-loaded" id="speech">🔊 Listen</button>
             <div id="listenRateBig" title="Change the speech rate">
               <input type="range" class="speechRate" name="volume" min="1" max="20">
               <label class="displayRate"></label>
@@ -245,9 +253,9 @@
 
         <div id="abtErrors" hidden>
           <a href="#start"><button class="btn">Back</button></a>
-          <p>
+          <p style="margin-bottom: 5rem;">
             If you are experiencing an error that reads <b>"This mode is unavailable"</b> it means,
-            <br>(1) your internet is unreachable,<br>(2) the date to play the mode has passed,<br>(3) a bug has occurred. If so, report it, even if you aren't sure.<br>Please note: The limited time modes only last until the end of the month.
+            <br>(1) the date to play the mode has passed,<br>(2) a bug has occurred. If so, report it, even if you aren't sure.<br>Please note: The limited time modes only last until the end of the month (most).
             <br><br>
 
             If you are experiencing an error that reads <b>"Unable to fetch date"</b> it means,
@@ -268,7 +276,8 @@
 
             If you are experiencing an error that reads <b>"API request failed"</b> this means,
             <br>(1) your internet is unreachable,
-            <br>(2) a bug occurred.
+            <br>(2) the host api has crashed or blocked the request (if this is the case, you can reload the site and try again),
+            <br>(3) a bug has occurred.
             <br><br>
 
             If you are experiencing an error that reads <b>"Unable to stop sound"</b> it means the game was unable to stop the jeopardy sound due to,
@@ -290,6 +299,13 @@
             <br>(2) your device doesn't support copying and pasting,
             <br>(3) a bug has occurred.
             <br><br>
+
+            If you are experiencing an error that reads <b>"Error"</b> or <b>"Unhandled Rejection"</b> it means,
+            <br>(1) a script or resource failed to load properly,
+            <br>(2) a background task or network request was interrupted,
+            <br>(3) an unexpected bug has occurred in the code.
+            <br><br>
+
             <b>If the page is stuck at "Loading...", check the <a href="https://google.com/search?q=how+to+open+web+browser+console+mobile+and+desktop" rel="noreferer" target="blank_" title="Click me!">console</a> and take a screenshot or copy the text into a <a href="https://github.com/bamslam1/french/issues/new" rel="noreferer" target="blank_" title="Click me to create a new bug report.">bug report.</a></b>
           </p>
         </div>
@@ -305,35 +321,35 @@
         </div>
 
         <div id="settings" hidden>
-          <button class="btn" onclick="setPrevHash();">Cancel And Exit</button>
+          <button class="btn" id="cancelSettingsBtn">Cancel And Exit</button>
           <h2>Settings</h2>
           <div class="text-outline-bool">
-            <label class="opt txt" title="Add a black or white outline to text when the background makes it hard to read" onclick="settingChanged();"><span for="text-outline">Text Outline</span> <input type="checkbox" id="text-outline" checked></label>
+            <label class="opt txt" title="Add a black or white outline to text when the background makes it hard to read"><span for="text-outline">Text Outline</span> <input type="checkbox" id="text-outline" class="input-loaded" checked></label>
           </div>
           <br>
           <div class="energy-saver-bool">
-            <label class="opt txt" title="Remove button effects and animations to save battery life" onclick="settingChanged();"><span for="energy-saver">Energy Saver</span> <input type="checkbox" id="energy-saver"></label>
+            <label class="opt txt" title="Remove button effects and animations to save battery life"><span for="energy-saver">Energy Saver</span> <input type="checkbox" class="input-loaded" id="energy-saver"></label>
           </div>
-          <br>
-          <div class="fps-counter-bool">
-            <label class="opt txt" onclick="settingChanged();"><span for="fps-counter">Show FPS Counter</span> <input type="checkbox" id="fps-counter-checkbox"></label>
-          </div>
-          <br>
-          <button class="btn" onclick="clearData(this);" title="Clears all data on this site.">Clear All Site Data</button>
-          <br><br>
-
-          <button class="btn" id="apply-settings" onclick="setSettings();">Apply</button>
-          <button class="btn" id="apply-settings-and-exit" onclick="setSettings(); setPrevHash();">Apply & Exit</button>
-          <p id="applied-message"></p>
-          
           <br>
           <h2>Advanced</h2>
           
-          <button class="btn" onclick="hardReload();">Empty Chache & Hard Reload</button>
+          <div class="fps-counter-bool">
+            <label class="opt txt"><span for="fps-counter">Show FPS Counter</span> <input type="checkbox" class="input-loaded" id="fps-counter-checkbox"></label>
+            <br><br>
+            <button class="btn" id="hardReloadBtn" title="Reloads the latest page files without clearing your saved scores.
+            ">Empty Cache & Hard Reload</button>
+          </div>
+          <br>
+          <button class="red" id="clearDataBtn" title="Reset all THIS website's saved data on this device.">Clear Site Data</button>
+          <br><br>
+
+          <button class="btn" id="apply-settings">Apply</button>
+          <button class="btn" id="apply-settings-and-exit">Apply & Exit</button>
+          <p id="applied-message"></p>
         </div>
       </main>
     </div>
     <div class="filler"></div>
-    <script src="Scripts/script.js?v=13.1.5" defer></script>
+    <script src="Scripts/script.js?v=13.3.5" defer></script>
   </body>
 </html>
