@@ -57,6 +57,7 @@ let serverCalendar = null;
 
 const TIME_API_URL = 'https://timeapi.io/api/Time/current/zone?timeZone=America/Whitehorse';
 const FALLBACK_TIME_API_URL = 'https://time.now/developer/api/timezone/America/Whitehorse';
+const WHITEHORSE_OFFSET_MS = -7 * 3600 * 1000;
 const SERVER_TIME_MAX_AGE_MS = 30 * 1000;
 const SERVER_TIME_TIMEOUT_MS = 8000;
 let serverAnchor = null;
@@ -122,7 +123,8 @@ function parseTimePayload(data) {
     min = data.minute;
     sec = Number.isInteger(data.seconds) ? data.seconds : 0;
   } else {
-    const match = String(data.datetime || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    const raw = data.datetime || data.dateTime || data.utc_datetime || '';
+    const match = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
     if (!match) throw new Error('Bad time data');
     [, y, m, d, hr, min, sec] = match.map(Number);
   }
@@ -134,15 +136,33 @@ function parseTimePayload(data) {
   return dateUTC(y, m - 1, d, hr, min, sec);
 }
 
-async function fetchTimeFrom(url, signal) {
+async function fetchTimeFrom(url, signal, cacheBust = true) {
   const sep = url.includes('?') ? '&' : '?';
+  const targetUrl = cacheBust ? `${url}${sep}_=${Math.floor(nowMs())}` : url;
   const sentAt = nowMs();
-  const res = await nativeFetch(`${url}${sep}_=${Math.floor(nowMs())}`, { signal });
-  if (!res.ok) throw new Error("API request failed");
+  const res = await nativeFetch(targetUrl, { signal, cache: 'no-store' });
+  if (!res.ok) throw new Error(`API request failed (${res.status})`);
   const receivedAt = nowMs();
   const data = await readJson.call(res);
   const bodyMs = parseTimePayload(data);
   return { serverMs: bodyMs + (receivedAt - sentAt) / 2, perfMs: receivedAt };
+}
+
+async function fetchTimeFromHttpHeader(signal) {
+  const sentAt = nowMs();
+  const url = `${window.location.origin}${window.location.pathname}?_=${Math.floor(nowMs())}`;
+  const res = await nativeFetch(url, { method: 'HEAD', signal, cache: 'no-store' });
+  const receivedAt = nowMs();
+  const dateHeader = res.headers.get('date');
+  if (!dateHeader) throw new Error('Missing Date header');
+  const utcMs = NativeDate.parse(dateHeader);
+  if (!Number.isFinite(utcMs)) throw new Error('Invalid Date header');
+  const y = getUTCYear.call(new NativeDate(utcMs));
+  if (y < 2026 || y > 2100) throw new Error('Out of range Date header');
+  return {
+    serverMs: utcMs + WHITEHORSE_OFFSET_MS + (receivedAt - sentAt) / 2,
+    perfMs: receivedAt
+  };
 }
 
 async function getServerTime() {
@@ -165,10 +185,14 @@ async function getServerTime() {
   try {
     let candidate;
     try {
-      candidate = await fetchTimeFrom(TIME_API_URL, controller.signal);
+      candidate = await Promise.any([
+        fetchTimeFrom(TIME_API_URL, controller.signal, true),
+        fetchTimeFrom(FALLBACK_TIME_API_URL, controller.signal, false)
+      ]);
     } catch {
-      candidate = await fetchTimeFrom(FALLBACK_TIME_API_URL, controller.signal);
+      candidate = await fetchTimeFromHttpHeader(controller.signal);
     }
+
     if (serverAnchor) {
       const expected = serverAnchor.serverMs + (candidate.perfMs - serverAnchor.perfMs);
       if (candidate.serverMs < expected - 60 * 1000) throw new Error('Time went backwards');
@@ -181,6 +205,7 @@ async function getServerTime() {
       document.getElementById('loading-img-hd').hidden = false;
     }
   } catch (err) {
+    console.error('All time sources failed:', err);
     serverCalendar = null;
     updateModeSchedules();
     error("Unable to fetch date");
@@ -1640,6 +1665,7 @@ const dimmed = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.clas
 const dimmed2 = [...document.querySelectorAll(LOADING_BTNS)].filter(el => el.classList.contains('input-loaded'));
 const restoreButtons = () => {
   dimmed.forEach(el => el.classList.add('btn-loaded'));
+  document.getElementById('settings-btn').classList.add('btn-loaded');
   document.querySelectorAll('.btn').forEach(el => el.classList.add('btn-loaded'));
   dimmed2.forEach(el => el.classList.add('input2-loaded'));
   document.querySelectorAll('input').forEach(el => el.classList.add('input-loaded'));
@@ -1649,6 +1675,7 @@ async function startGame(mode = currentMode) {
   const loadingImg = document.getElementById('loading-img-hd')
   loadingImg.hidden = false;
   dimmed.forEach(el => el.classList.remove('btn-loaded'));
+  document.getElementById('settings-btn').classList.remove('btn-loaded');
   dimmed2.forEach(el => el.classList.remove('input-loaded'));
 
   let allowed = true;
@@ -2858,7 +2885,7 @@ function setFavicon() {
     document.getElementById('loading-img-hd').src = "Images/favicon-icon.png";
   } else {
     icon.href = "Images/November/favicon-thanksgiving.ico";
-    document.getElemetById('loading-img-hd').src = "Images/November/favicon-thanksgiving.png";
+    document.getElementById('loading-img-hd').src = "Images/November/favicon-thanksgiving.png"
   }
 }
 setFavicon();
@@ -2935,7 +2962,7 @@ const BUTTON_ACTIONS = [
 
   ['#game .back',                       () => gamemode()],
   ['#mute',                             () => toggleMute()],
-  ['#game .submit',                     e => { checkAnswer();}],////////////////////
+  ['#game .submit',                     e => { checkAnswer();}],
   ['#game .reroll',                     () => reroll()],
   ['#editPhrasesBtn',                   () => custom()],
   ['#hint-btn',                         btn => { score.hints++; updateScore(); btn.hidden = true; hint(); }],
