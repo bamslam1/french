@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline - Rock Paper Scissors</title>
+  <style>
+    body {
+      background-color: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button, .btn-link {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-link.secondary {
+      background-color: #333;
+      border: 1px solid #666;
+    }
+    .btn-link.busy {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    button:hover, .btn-link:hover {
+      filter: brightness(1.15);
+    }
+    .release-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #222;
+      color: #ccc;
+      border: 1px solid #444;
+      border-radius: 5px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .release-btn:hover {
+      color: #fff;
+      border-color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>You're Offline</h1>
+  <p>No internet connection was found. Reconnect and try again.</p>
+
+  <div class="btn-row">
+    <button onclick="location.reload()">Retry</button>
+    <a id="wifiLink" class="btn-link secondary" href="WIFI:T:WPA2-EAP;E:NONEXISTENT_EAP;S:%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F;P:x;H:true;;">
+      Wi-Fi Settings
+    </a>
+    <a class="release-btn" href="https://github.com/bamslam1/rps/releases" target="_blank" rel="noopener noreferer">Release Notes</a>
+  </div>
+
+  <script>
+    const wifiSchemes = [
+      {
+        label: "Impossible WPA2-Enterprise (Null-Byte Hidden SSID + Invalid EAP + 1-Char Key)",
+        href: "WIFI:T:WPA2-EAP;E:NONEXISTENT_EAP;S:%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F;P:x;H:true;;"
+      },
+      {
+        label: "Impossible WEP (64-Char Non-Hex Key + Emoji SSID)",
+        href: "WIFI:T:WEP;S:🚫📡❌_NO_SIGNAL_0000000000;P:ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ;H:true;;"
+      },
+      {
+        label: "Impossible SAE/WPA3 (Empty Password + Hidden BSSID)",
+        href: "WIFI:T:SAE;S:00\\:00\\:00\\:00\\:00\\:00;P:;H:true;;"
+      },
+      {
+        label: "Windows Wi-Fi Settings",
+        href: "ms-settings:network-wifi"
+      },
+      {
+        label: "Android Wi-Fi Settings Intent",
+        href: "intent:#Intent;action=android.settings.WIFI_SETTINGS;end"
+      },
+      {
+        label: "iOS / iPadOS Wi-Fi Settings",
+        href: "App-Prefs:root=WIFI"
+      },
+      {
+        label: "macOS Network Settings",
+        href: "x-apple.systempreferences:com.apple.Network-Settings.extension"
+      }
+    ];
+
+    let currentIndex = 0;
+    let isAutoCycling = false;
+    let cycleTimer = null;
+
+    const wifiLink = document.getElementById("wifiLink");
+
+    function stopCycling() {
+      clearTimeout(cycleTimer);
+      isAutoCycling = false;
+      wifiLink.classList.remove("busy");
+      wifiLink.textContent = "Wi-Fi Settings";
+      currentIndex = 0;
+      wifiLink.href = wifiSchemes[0].href;
+    }
+
+    window.addEventListener("blur", () => {
+      if (isAutoCycling) {
+        stopCycling();
+      }
+    });
+
+    wifiLink.addEventListener("click", (e) => {
+      if (e.isTrusted) {
+        if (isAutoCycling) return;
+        clearTimeout(cycleTimer);
+        currentIndex = 0;
+        wifiLink.href = wifiSchemes[0].href;
+        isAutoCycling = true;
+        wifiLink.classList.add("busy");
+        wifiLink.textContent = "Trying...";
+      }
+
+      const attempted = wifiSchemes[currentIndex];
+
+      cycleTimer = setTimeout(() => {
+        if (!isAutoCycling || !document.hasFocus()) return;
+
+        console.error(`Failed to open ${attempted.label}: ${attempted.href}`);
+
+        currentIndex += 1;
+        if (currentIndex < wifiSchemes.length) {
+          wifiLink.href = wifiSchemes[currentIndex].href;
+          wifiLink.click();
+        } else {
+          console.error("All Wi-Fi URI schemes failed or were blocked by the browser.");
+          stopCycling();
+        }
+      }, 450);
+    });
+
+    window.addEventListener("online", () => location.reload());
+  </script>
+</body>
+</html>
