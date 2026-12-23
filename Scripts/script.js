@@ -1514,7 +1514,7 @@ function showStartScreen() {
   document.getElementById('gamemode').hidden = true;
   document.getElementById('game').hidden = true;
   document.getElementById('result').hidden = true;
-  document.getElementById('startScreen').hidden = false;
+  document.getElementById('landing').hidden = false;
   document.getElementById('abtErrors').hidden = true;
   document.getElementById('bugs').hidden = true;
   document.getElementById('settings').hidden = true;
@@ -1978,7 +1978,7 @@ function gamemode() {
   try {
     clearInterval(blitzInterval);
   } catch {};
-  document.getElementById('startScreen').hidden = true;
+  document.getElementById('landing').hidden = true;
   document.getElementById('result').hidden = true;
   document.getElementById('custom').hidden = true;
   document.getElementById('gamemode').hidden = false;
@@ -1995,7 +1995,7 @@ function gamemode() {
 }
 
 function showAbtErrors() {
-    document.getElementById('startScreen').hidden = true;
+    document.getElementById('landing').hidden = true;
     document.getElementById('abtErrors').hidden = false;
     document.getElementById('settings-btn').hidden = false;
 }
@@ -2052,7 +2052,7 @@ function showBugs() {
   document.getElementById('gamemode').hidden = true;
   document.getElementById('game').hidden = true;
   document.getElementById('result').hidden = true;
-  document.getElementById('startScreen').hidden = true;
+  document.getElementById('landing').hidden = true;
   document.getElementById('abtErrors').hidden = true;
   document.getElementById('bugs').hidden = false;
     document.getElementById('settings-btn').hidden = false;
@@ -2293,24 +2293,139 @@ function resetTheme() {
   ['--bg-color', '--text-color', '--text-outline', '--text-outline-width'].concat(BTN_VARS).forEach(p => document.documentElement.style.removeProperty(p));
 }
 
+let prevGameTime = load('frenchGameTime', 0);
+let activeGameStart = null;
+let gameTimeInterval = null;
+
+function isGameShown() {
+  const gameEl = document.getElementById('game');
+  return Boolean(gameEl && !gameEl.hidden && gameEl.offsetParent !== null);
+}
+
+function getTotalGameTimeMs() {
+  return activeGameStart === null
+    ? prevGameTime
+    : prevGameTime + (performance.now() - activeGameStart);
+}
+
+function saveGameTime() {
+  try {
+    localStorage.setItem('frenchGameTime', Math.round(getTotalGameTimeMs()));
+  } catch {}
+}
+
+function syncGameClock() {
+  if (isGameShown() && !document.hidden) {
+    if (activeGameStart === null) activeGameStart = performance.now();
+  } else if (activeGameStart !== null) {
+    prevGameTime += performance.now() - activeGameStart;
+    activeGameStart = null;
+    saveGameTime();
+  }
+}
+
+const gameEl = document.getElementById('game');
+if (gameEl) {
+  new MutationObserver(syncGameClock).observe(gameEl, {
+    attributes: true,
+    attributeFilter: ['hidden', 'style', 'class']
+  });
+}
+document.addEventListener('visibilitychange', syncGameClock);
+window.addEventListener('pagehide', saveGameTime);
+setInterval(saveGameTime, 10000);
+syncGameClock();
+
+setInterval(updateGameTimeCounter, 100)
+
+function updateGameTimeCounter() {
+  const elapsedSecs = Math.floor(getTotalGameTimeMs() / 1000);
+  const elapsedMins = Math.floor(elapsedSecs / 60);
+  const el = document.getElementById('gameTimeCounter');
+  if (!el) return;
+
+  if (elapsedSecs >= 3600) {
+    const elapsedHours = Math.floor(elapsedSecs / 3600);
+    el.textContent = `Game Time: ${elapsedHours}h ${elapsedMins % 60}m ${elapsedSecs % 60}s ${Math.round(getTotalGameTimeMs() % 1000)}ms`;
+  } else if (elapsedSecs >= 60) {
+    el.textContent = `Game Time: ${elapsedMins}m ${elapsedSecs % 60}s ${Math.round(getTotalGameTimeMs() % 1000)}ms`;
+  } else {
+    el.textContent = `Game Time: ${elapsedSecs}s ${Math.round(getTotalGameTimeMs() % 1000)}ms`;
+  }
+}
+
+function startGameTimeCounter() {
+  if (gameTimeInterval) clearInterval(gameTimeInterval);
+  updateGameTimeCounter();
+  gameTimeInterval = setInterval(() => {
+    if (document.getElementById('settings').hidden) {
+      clearInterval(gameTimeInterval);
+      gameTimeInterval = null;
+      return;
+    }
+    updateGameTimeCounter();
+  }, 250);
+}
+
+function resetGameTime() {
+  clearInterval(gameTimeInterval);
+  localStorage.setItem('frenchGameTime', 0);
+  prevGameTime = 0;
+  activeGameStart = isGameShown() && !document.hidden ? performance.now() : null;
+  startGameTimeCounter();
+}
+
+let startTime = performance.now();
+let uptimeInterval = null;
+function startUptimeCounter() {
+  updateUptimeCounter();
+  uptimeInterval = setInterval(() => {
+    updateUptimeCounter();
+  }, 1000);
+}
+let prevUptime = load('frenchUptime', 0);
+setInterval(() => localStorage.setItem('frenchUptime', (performance.now() - startTime) + prevUptime), 10000)
+
+function updateUptimeCounter() {
+  const t = document.getElementById('uptimeCounter');
+  const g = document.getElementById('gameTimeCounter');
+  const elapsedSecs = Math.floor(((performance.now() - startTime) + prevUptime) / 1000);
+  const elapsedMins = Math.floor(elapsedSecs / 60);
+  if (elapsedSecs >= 3600) {
+    const elapsedHours = Math.floor(elapsedSecs / 3600);
+    t.textContent = `Your Uptime: ${elapsedHours}h ${elapsedMins % 60}m ${elapsedSecs % 60}s`;
+  } else if (elapsedSecs >= 60) {
+    t.textContent = `Your Uptime: ${elapsedMins}m ${elapsedSecs % 60}s`;
+  } else {
+    t.textContent = `Your Uptime: ${elapsedSecs}s`;
+  }
+  while (t.textContent.length > g.textContent.length) {
+    g.textContent = `${g.textContent} `;
+  }
+  while (t.textContent.length < g.textContent.length) {
+    t.textContent = `${t.textContent} `;
+  }
+}
+
 function showSettings() {
   setHashQuietly('settings');
   restoreButtons();
   document.getElementById('settings').hidden = false;
   document.getElementById('settings-btn').hidden = true;
-  document.getElementById('startScreen').hidden = true;
+  document.getElementById('landing').hidden = true;
   document.getElementById('gamemode').hidden = true;
   document.getElementById('game').hidden = true;
   document.getElementById('result').hidden = true;
   document.getElementById('text-outline').checked = textOutline;
   document.getElementById('energy-saver').checked = energySaver;
   document.getElementById('fps-counter-checkbox').checked = showFps;
+  document.getElementById('apply-settings').classList.remove('btn-loaded');
+  document.getElementById('apply-settings-and-exit').classList.remove('btn-loaded');
+  startUptimeCounter();
+  startGameTimeCounter();
 }
 
 function setSettings() {
-  try {
-    if (!this.classList.contains('btn-loaded')) return;
-  } catch {}
   document.getElementById('applied-message').textContent = 'Settings Applied!';
   setTimeout(() => {
     document.getElementById('applied-message').textContent = '';
@@ -2339,6 +2454,12 @@ function settingChanged() {
 
 function clearData(btn) {
   resetAllScore();
+  clearInterval(uptimeInterval);
+  clearInterval(gameTimeInterval);
+  resetUptime();
+  resetGameTime();
+  startUptimeCounter();
+  startGameTimeCounter();
   mistakesPhrases.length = 0;
   saveMistakes();
   try {
@@ -2361,6 +2482,15 @@ function applyTextOutline() {
   } else {
     applyTheme();
   }
+}
+
+function resetUptime() {
+  localStorage.setItem('frenchUptime', 0);
+
+  prevUptime = 0;
+  startTime = performance.now();
+  clearInterval(uptimeInterval);
+  startUptimeCounter();
 }
 
 function updateModeSchedules() {
@@ -2486,8 +2616,8 @@ document.addEventListener('pointerout', e => {
 window.addEventListener('blur', win8Reset);
 
 const WIN8_NAV = [
-  '#startScreen [data-page="game"]',
-  '#startScreen a[href^="#"] > button',
+  '#landing [data-page="game"]',
+  '#landing a[href^="#"] > button',
   '#gamemode button:not(.r-btn)',
   '#game .back',
   '#game .submit',
@@ -2503,7 +2633,7 @@ const WIN8_NAV = [
   '#cancelSettingsBtn',
   '#apply-settings-and-exit'
 ].join(',');
-const WIN8_SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'settings'];
+const WIN8_SCREENS = ['landing', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'settings'];
 const WIN8_EASE = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
 const WIN8_MS = 650;
 
@@ -2785,7 +2915,7 @@ createFpsCounter();
   window.addEventListener('scroll', updateArrowPosition, { passive: true });
 })();
 
-const SCREENS = ['startScreen', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme', 'settings'];
+const SCREENS = ['landing', 'gamemode', 'game', 'result', 'custom', 'abtErrors', 'bugs', 'theme', 'settings'];
 
 const ROUTES = {
   bugs: showBugs,
@@ -2800,7 +2930,7 @@ const ROUTES = {
 function routeFromHash() {
   const name = location.hash.slice(1);
   if (internalHash === name) { internalHash = null; return; }
-  if (!ROUTES[name]) {document.getElementById('startScreen').hidden = false; setHashQuietly('start'); return}
+  if (!ROUTES[name]) {document.getElementById('landing').hidden = false; setHashQuietly('start'); return}
 
   SCREENS.forEach(id => {try{document.getElementById(id).hidden = true;} catch{}});
   ROUTES[name]();
@@ -2949,17 +3079,22 @@ if (link) {
 }
 
 const BUTTON_ACTIONS = [
+
+  // OVERLAY
   ['.reset-score',                      () => { score.wins = 0; score.losses = 0; updateScore(); }],
   ['.reset-score2',                     () => resetAllScore()],
   ['#settings-btn',                     () => showSettings()],
 
+  // COPY BUTTON
   ['#urlCopy',                          () => copyLink()],
-  ['#startScreen [data-page="game"]',   () => gamemode()],
+  ['#landing [data-page="game"]',   () => gamemode()],
 
+  // GAMEMODE
   ['#gamemode button[data-mode]',       btn => startGame(btn.dataset.mode)],
   ['#playCustomBtn',                    () => playCustom()],
   ['#gamemode .r-btn',                  () => resetAllScore()],
 
+  // GAME
   ['#game .back',                       () => gamemode()],
   ['#mute',                             () => toggleMute()],
   ['#game .submit',                     e => { checkAnswer();}],
@@ -2968,6 +3103,7 @@ const BUTTON_ACTIONS = [
   ['#hint-btn',                         btn => { score.hints++; updateScore(); btn.hidden = true; hint(); }],
   ['#game .listenControls > button',    () => speak()],
 
+  // CUSTOM GAMEMODE
   ['#custom .back',                     () => {
     document.getElementById('custom').hidden = true;
     document.getElementById('gamemode').hidden = false;
@@ -2976,17 +3112,22 @@ const BUTTON_ACTIONS = [
   ['#playCustomPhrasesBtn',             () => playCustom()],
   ['#custom .r-btn',                    () => removeFromList()],
 
+  // RESULT
   ['#result .back',                     () => playAgain()],
   ['#result button[data-page="result"]:not(.back)', () => playAgain()],
   ['#result .listenControls > button',  () => speak(prevFrench || current?.french)],
 
+  // SETTINGS
   ['#cancelSettingsBtn',                () => { setPrevHash(); document.getElementById('settings-btn').hidden = false; }],
+  ['#clearUptime',                      () => resetUptime()],
+  ['#clearGameTime',                    () => resetGameTime()],
   ['#clearDataBtn',                     btn => clearData(btn)],
   ['#apply-settings',                   () => setSettings()],
   ['#apply-settings-and-exit',          () => { setSettings(); setPrevHash(); }],
   ['#hardReloadBtn',                    () => hardReload()],
   ['#settings label.opt',               () => settingChanged()],
 
+  // THEME
   ['#customThemeOption',                () => {}]
 ];
 
