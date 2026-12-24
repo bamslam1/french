@@ -5,7 +5,7 @@
   --show-light-btn: none;
   --show-dark-btn: inline-flex;
   --hyperlink-color: #2424ff;
-  --text-outline-width: 0;
+  --text-outline-width: 0px;
   --metro-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
   --green-base: #4CAF50;
   --green-hover: #55b859;
@@ -265,6 +265,11 @@ input[type="text"], #userInputWrapper {
   width: 100%;
 }
 
+body, p, h1, h2, h3, li, label, span {
+  color: var(--text-color);
+  transition: -webkit-text-stroke 0.3 ease, color 0.3s ease;
+}
+
 body {
   font: normal 16px verdana;
   color: var(--text-color);
@@ -272,14 +277,10 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-body, p, h1, h2, h3, li, label, span {
-  color: var(--text-color);
-}
-
 p, h1, h2, span {
   -webkit-text-stroke: var(--text-outline-width) var(--text-outline);
   paint-order: stroke fill;
-  transition: -webkit-text-stroke 0.3s ease, color 0.3s ease;
+  transition: -webkit-text-stroke 0.3 ease, color 0.3s ease;
 }
 
 body.newYears,
