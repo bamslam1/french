@@ -207,7 +207,6 @@ async function getServerTime() {
   } catch (err) {
     console.error('All time sources failed:', err);
     serverCalendar = null;
-    updateModeSchedules();
     error("Unable to fetch date");
   } finally {
     clearTimeout(timeout);
@@ -1348,15 +1347,16 @@ function storeSavedPhrases() {
 function addToCustom() {
   const french = document.getElementById('frenchCustom').value;
   const english = document.getElementById('englishCustom').value;
+  const hint = document.getElementById('hintCustom').value;
   if (french.trim() !== '' && english.trim() !== '') {addPhrase
-    (french, english);
+    (french, english, hint);
     custom();
   };
 };
 
-function addPhrase(french, english) {
+function addPhrase(french, english, hint) {
 
-  customPhrases.push({ french: french.trim(), answers: english.split('/').map(s => s.trim()).filter(Boolean) });
+  customPhrases.push({ french: french.trim(), answers: english.split('/').map(s => s.trim()).filter(Boolean), hint: hint,  });
   localStorage.setItem(KEY, JSON.stringify(customPhrases));
 };
 
@@ -1493,6 +1493,7 @@ function invalidErr(log) {
     }, 1000);
 };
 
+let utterance = null;
 function speak(text = current.french) {
   if (!('speechSynthesis' in window))
   {
@@ -1510,7 +1511,7 @@ function speak(text = current.french) {
   speechSynthesis.speak(utterance);
 };
 
-function showStartScreen() {
+function showLanding() {
   document.getElementById('gamemode').hidden = true;
   document.getElementById('game').hidden = true;
   document.getElementById('result').hidden = true;
@@ -1677,6 +1678,10 @@ async function startGame(mode = currentMode) {
   dimmed.forEach(el => el.classList.remove('btn-loaded'));
   document.getElementById('settings-btn').classList.remove('btn-loaded');
   dimmed2.forEach(el => el.classList.remove('input-loaded'));
+  const blitzEl = document.getElementById('blitzCheckbox');
+  const listenEl = document.getElementById('listenOnlyCheckbox');
+  blitzOn = blitzEl.checked;
+  listenOnly = listenEl.checked;
 
   let allowed = true;
   if (LIMITED_MODES.includes(mode)) {
@@ -1781,6 +1786,7 @@ function removeFromList() {
 }
 
 function custom() {
+  setHashQuietly('custom');
   document.getElementById("game").hidden = true;
   document.getElementById("gamemode").hidden = true;
   document.getElementById("result").hidden = true;
@@ -1796,7 +1802,7 @@ function custom() {
     listItem.style.marginBottom = '20px';
 
     const itemText = document.createElement('span');
-    try {itemText.textContent = `${item.french} = ${item.answers}`;}
+    try {itemText.textContent = `${item.french} = ${item.answers.join(' / ')}`;}
     catch {error('No Phrases');};
 
     const actionButton = document.createElement('button');
@@ -2090,6 +2096,7 @@ async function copyLink() {
 
 const themeSelect = document.querySelector('.select');
 let lastTheme = themeSelect.selectedOptions[0] || document.getElementById('originalThemeOption');
+let lastValid = null;
 
 themeSelect.addEventListener('change', () => {
   const chosen = themeSelect.selectedOptions[0];
@@ -2494,13 +2501,14 @@ function resetUptime() {
 }
 
 function updateModeSchedules() {
+  console.log('works3');
   if (!serverCalendar) return;
   const year  = Number(serverCalendar[0]);
   const month = Number(serverCalendar[1]);
   const day   = Number(serverCalendar[2]);
 
   Object.keys(LIMITED_SCHEDULE).forEach(mode => {
-    const label = document.querySelector(`.mode-dates[data-mode="${mode}"]`);
+    const label = document.querySelector(`[data-mode="${mode}"] .mode-dates`);
     if (!label) return;
     const s = LIMITED_SCHEDULE[mode];
     const today = ymd(year, month, day);
@@ -2512,7 +2520,9 @@ function updateModeSchedules() {
     } else {
       label.textContent = 'Ended';
     }
+    console.log('works');
   });
+  console.log('works2');
 }
 
 const WIN8_TARGETS = 'button, .btn, .theme-btn, .r-btn';
@@ -2630,6 +2640,7 @@ const WIN8_NAV = [
   '#abtErrors a[href^="#"] > button',
   '#bugs a[href^="#"] > button',
   '#settings-btn',
+  '#hardReloadBtn',
   '#cancelSettingsBtn',
   '#apply-settings-and-exit'
 ].join(',');
@@ -2656,6 +2667,29 @@ async function win8Zoom(btn) {
   const card = stage.firstChild;
   const front = card.children[0];
   const back = card.children[1];
+    front.textContent = btn.textContent.trim();
+  back.textContent = btn.dataset.backText || '';
+
+    const faceStyles = {
+    fontFamily: cs.fontFamily,
+    fontSize: cs.fontSize,
+    fontWeight: cs.fontWeight,
+    color: cs.color,
+    backgroundColor: cs.backgroundColor,
+    boxShadow: 'none',
+    border: 'none'
+  };
+
+  Object.assign(front.style, faceStyles);
+    Object.assign(back.style, faceStyles, {
+    fontSize: 'clamp(1.75rem, 4vw, 3rem)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+    padding: '24px',
+    boxSizing: 'border-box'
+  });
   front.textContent = btn.textContent.trim();
   Object.assign(front.style, {
     fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
@@ -2920,9 +2954,10 @@ const SCREENS = ['landing', 'gamemode', 'game', 'result', 'custom', 'abtErrors',
 const ROUTES = {
   bugs: showBugs,
   gamemode: gamemode,
-  start: showStartScreen,
+  start: showLanding,
   errors: showAbtErrors,
   game: startGame,
+  custom: playCustom,
   theme: customTheme,
   settings: showSettings
 };
@@ -2935,7 +2970,7 @@ function routeFromHash() {
   SCREENS.forEach(id => {try{document.getElementById(id).hidden = true;} catch{}});
   ROUTES[name]();
   if (name === 'theme') {
-    showStartScreen();
+    showLanding();
   }
 }
 
@@ -3090,6 +3125,7 @@ const BUTTON_ACTIONS = [
   ['#landing [data-page="game"]',   () => gamemode()],
 
   // GAMEMODE
+  ['#gamemode .back',                   () => showLanding()],
   ['#gamemode button[data-mode]',       btn => startGame(btn.dataset.mode)],
   ['#playCustomBtn',                    () => playCustom()],
   ['#gamemode .r-btn',                  () => resetAllScore()],
@@ -3104,10 +3140,7 @@ const BUTTON_ACTIONS = [
   ['#game .listenControls > button',    () => speak()],
 
   // CUSTOM GAMEMODE
-  ['#custom .back',                     () => {
-    document.getElementById('custom').hidden = true;
-    document.getElementById('gamemode').hidden = false;
-  }],
+  ['#custom .back',                     () => gamemode()],
   ['#addCustomBtn',                     () => addToCustom()],
   ['#playCustomPhrasesBtn',             () => playCustom()],
   ['#custom .r-btn',                    () => removeFromList()],
@@ -3124,7 +3157,10 @@ const BUTTON_ACTIONS = [
   ['#clearDataBtn',                     btn => clearData(btn)],
   ['#apply-settings',                   () => setSettings()],
   ['#apply-settings-and-exit',          () => { setSettings(); setPrevHash(); }],
-  ['#hardReloadBtn',                    () => hardReload()],
+  ['#hardReloadBtn',                    () => {
+    setTimeout(() => {
+    hardReload();
+  }, 300);}],
   ['#settings label.opt',               () => settingChanged()],
 
   // THEME
