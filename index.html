@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <title>FrançaisFlash</title>
-    <link rel="stylesheet" href="Styles/style.css?v=13.4.7">
+    <link rel="stylesheet" href="Styles/style.css?v=13.5.7">
     <link id="favicon" rel="icon" type="image/ico" href="Images/favicon-icon.ico" size="any">
     <meta name="viewport" content="width=device-width, initial-scale=1">
   </head>
@@ -51,7 +51,7 @@
         If the problem persists, try a current version of a modern browser such as
         <a href="https://www.google.com/chrome/" target="_blank" rel="noopener noreferrer">Google Chrome</a>.
         If the problem persists after updating to the newest version, please visit
-        <a href="https://github.com/bamslam1/french/issues">https://github.com/bamslam1/french/issues</a> to report a bug. You can discuss anything related to this site at <a href="https://github.com/bamslam1/french/discussions/14">https://github.com/bamslam1/french/discussions/14</a> Release notes are available at <a href="https://github.com/bamslam1/rps/releases">https://github.com/bamslam1/rps/releases</a>
+        <a href="https://github.com/bamslam1/french/issues">https://github.com/bamslam1/french/issues</a> to report a bug. You can discuss anything related to this site at <a href="https://github.com/bamslam1/french/discussions">https://github.com/bamslam1/french/discussions.</a> Release notes are available at <a href="https://github.com/bamslam1/rps/releases">https://github.com/bamslam1/rps/releases</a>
       </p>
       <input type="radio" name="theme" id="force-dark" class="theme-trigger">
       <input type="radio" name="theme" id="force-light" class="theme-trigger">
@@ -123,7 +123,7 @@
           placeholder="BLUE">
       </div>
 
-    <p class="ver">v13.4.7</p>
+    <p class="ver">v13.5.7</p>
       <p class="score">Loading...</p>
       <button class="reset-score r-btn">Reset Score</button>
 
@@ -228,17 +228,17 @@
           </div>
           <span class="filler-bottom"></span>
         </div>
-
+<!--///////////////////////////////-->
         <div id="custom" hidden>
           <button class="back btn">Back</button>
           <br><br>
           <input type="text" placeholder="French Here" id="frenchCustom" onkeypress="if(event.key === 'Enter') document.getElementById('englishCustom').focus();">
           
           <input type="text" placeholder="English Here" id="englishCustom" onkeydown="
-          if(event.key === 'Enter') {addToCustom();} else if (event.key === 'Backspace' && document.getElementById('englishCustom').value === '') {document.getElementById('frenchCustom').focus();}">
+          if(event.key === 'Enter') {document.getElementById('hintCustom').focus();} else if (event.key === 'Backspace' && document.getElementById('englishCustom').value === '') {document.getElementById('frenchCustom').focus();}">
 
-          <input type="text" placeholder="Hint here" id="englishCustom" onkeydown="
-          if(event.key === 'Enter') {addToCustom();} else if (event.key === 'Backspace' && document.getElementById('englishCustom').value === '') {document.getElementById('frenchCustom').focus();}">
+          <input type="text" placeholder="Hint here" id="hintCustom" onkeydown="
+          if(event.key === 'Enter') {addToCustom();} else if (event.key === 'Backspace' && this.value === '') {document.getElementById('englishCustom').focus();}">
           <button class="btn" id="addCustomBtn">Add</button>
           <br>
           <p>You can add multiple answers by adding a slash ("/"). For example, adding "hello / hi / greetings" to the answers box will accept the answers hello, hi, and greetings when playing in custom mode. <b>This does not work on the other text boxes.</b></p>
@@ -381,6 +381,6 @@
       </main>
     </div>
     <div class="filler"></div>
-    <script src="Scripts/script.js?v=13.4.7" defer></script>
+    <script src="Scripts/script.js?v=13.5.7" defer></script>
   </body>
 </html>
